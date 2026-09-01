@@ -188,7 +188,7 @@ async function handleSubmit(e) {
         let response;
         if (taskId) {
             // 更新任务
-            response = await fetch(`${API_URL}/tasks/${taskId}`, {
+            response = await apiFetch(`${API_URL}/tasks/${taskId}`, {
                 method: 'PUT',
                 headers: {
                     'Content-Type': 'application/json'
@@ -197,7 +197,7 @@ async function handleSubmit(e) {
             });
         } else {
             // 创建新任务
-            response = await fetch(`${API_URL}/tasks`, {
+            response = await apiFetch(`${API_URL}/tasks`, {
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/json'
@@ -221,7 +221,7 @@ async function handleSubmit(e) {
 // 切换完成状态
 async function toggleComplete(taskId, completed) {
     try {
-        await fetch(`${API_URL}/tasks/${taskId}`, {
+        await apiFetch(`${API_URL}/tasks/${taskId}`, {
             method: 'PUT',
             headers: {
                 'Content-Type': 'application/json'
@@ -238,7 +238,7 @@ async function toggleComplete(taskId, completed) {
 async function deleteTask(taskId) {
     if (confirm('确定要删除这个任务吗？')) {
         try {
-            await fetch(`${API_URL}/tasks/${taskId}`, {
+            await apiFetch(`${API_URL}/tasks/${taskId}`, {
                 method: 'DELETE'
             });
             loadTasks();
