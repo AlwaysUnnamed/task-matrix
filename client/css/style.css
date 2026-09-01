@@ -172,8 +172,8 @@ body {
 .low-urgency-low-difficulty {
     grid-column: 3;
     grid-row: 3;
-    background: linear-gradient(135deg, rgba(132, 250, 176, 0.1) 0%, rgba(143, 211, 244, 0.1) 100%);
-    border-color: #84fab0;
+    background: linear-gradient(135deg, rgba(250, 112, 154, 0.1) 0%, rgba(254, 225, 64, 0.1) 100%);
+    border-color: #fa709a;
 }
 
 .quadrant-title {

@@ -16,14 +16,16 @@ router.get('/', async (req, res) => {
 // Create task
 router.post('/', async (req, res) => {
     try {
-        const { title, description, urgency, difficulty } = req.body;
-        
+        const { title, description, urgency, difficulty, dueDate } = req.body;
+
         const task = new Task({
             title,
             description,
             urgency,
-            difficulty
+            difficulty,
+            dueDate
         });
+
         
         await task.save();
         res.status(201).json(task);

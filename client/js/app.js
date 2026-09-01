@@ -45,8 +45,16 @@ function renderMatrix() {
         }
     }
 
+    // 按截止日期排序：有日期的在前（近的在前），没日期的垫底
+    const sorted = [...tasks].sort((a, b) => {
+        if (a.dueDate && b.dueDate) return new Date(a.dueDate) - new Date(b.dueDate);
+        if (a.dueDate) return -1;
+        if (b.dueDate) return 1;
+        return 0;
+    });
+
     // 分类任务并渲染
-    tasks.forEach(task => {
+    sorted.forEach(task => {
         const quadrant = getQuadrant(task.urgency, task.difficulty);
         const container = document.getElementById(`tasks-${quadrant}`);
         if (container) {
@@ -54,6 +62,7 @@ function renderMatrix() {
         }
     });
 }
+
 
 // 获取象限号（1-4）
 function getQuadrant(urgency, difficulty) {
@@ -69,6 +78,7 @@ function createTaskCard(task) {
     card.className = `task-card ${task.completed ? 'completed' : ''}`;
     card.innerHTML = `
         <div class="task-title">${task.title}</div>
+        ${task.dueDate ? `<div class="task-description">📅 ${new Date(task.dueDate).toLocaleDateString('zh-CN')}</div>` : ''}
         ${task.description ? `<div class="task-description">${task.description}</div>` : ''}
         <div class="task-actions">
             <button class="task-btn complete" onclick="toggleComplete('${task._id}', ${!task.completed})">
@@ -102,12 +112,14 @@ async function handleSubmit(e) {
     const urgency = document.getElementById('urgency').value;
     const difficulty = document.getElementById('difficulty').value;
     const taskId = document.getElementById('taskId').value;
+    const dueDate = document.getElementById('dueDate').value;  // 空时是 ''，选了是 '2026-09-05'
 
     const taskData = {
         title,
         description,
         urgency,
-        difficulty
+        difficulty,
+        dueDate: dueDate || null    // 空字符串转成 null，避免后端报日期格式错
     };
 
     try {

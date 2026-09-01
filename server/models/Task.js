@@ -20,6 +20,10 @@ const taskSchema = new mongoose.Schema({
         enum: ['low', 'high'],
         default: 'low'
     },
+    dueDate: {
+        type: Date,
+        default: null
+    },
     completed: {
         type: Boolean,
         default: false
