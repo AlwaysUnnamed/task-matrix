@@ -1,0 +1,175 @@
+const API_URL = 'http://localhost:5000/api';
+
+// 任务数据
+let tasks = [];
+
+// 页面加载时获取任务
+document.addEventListener('DOMContentLoaded', () => {
+    loadTasks();
+    setupEventListeners();
+});
+
+// 设置事件监听
+function setupEventListeners() {
+    document.querySelector('.add-button').addEventListener('click', openModal);
+    document.querySelector('.modal-close').addEventListener('click', closeModal);
+    document.querySelector('.btn-secondary').addEventListener('click', closeModal);
+    document.querySelector('#taskForm').addEventListener('submit', handleSubmit);
+    
+    // 点击模态框外部关闭
+    document.getElementById('taskModal').addEventListener('click', (e) => {
+        if (e.target.id === 'taskModal') {
+            closeModal();
+        }
+    });
+}
+
+// 加载所有任务
+async function loadTasks() {
+    try {
+        const response = await fetch(`${API_URL}/tasks`);
+        tasks = await response.json();
+        renderMatrix();
+    } catch (error) {
+        console.error('加载任务失败:', error);
+    }
+}
+
+// 渲染矩阵
+function renderMatrix() {
+    // 清空所有象限
+    for (let i = 1; i <= 4; i++) {
+        const container = document.getElementById(`tasks-${i}`);
+        if (container) {
+            container.innerHTML = '';
+        }
+    }
+
+    // 分类任务并渲染
+    tasks.forEach(task => {
+        const quadrant = getQuadrant(task.urgency, task.difficulty);
+        const container = document.getElementById(`tasks-${quadrant}`);
+        if (container) {
+            container.appendChild(createTaskCard(task));
+        }
+    });
+}
+
+// 获取象限号（1-4）
+function getQuadrant(urgency, difficulty) {
+    if (urgency === 'high' && difficulty === 'high') return 1;
+    if (urgency === 'low' && difficulty === 'high') return 2;
+    if (urgency === 'high' && difficulty === 'low') return 3;
+    if (urgency === 'low' && difficulty === 'low') return 4;
+}
+
+// 创建任务卡片
+function createTaskCard(task) {
+    const card = document.createElement('div');
+    card.className = `task-card ${task.completed ? 'completed' : ''}`;
+    card.innerHTML = `
+        <div class="task-title">${task.title}</div>
+        ${task.description ? `<div class="task-description">${task.description}</div>` : ''}
+        <div class="task-actions">
+            <button class="task-btn complete" onclick="toggleComplete('${task._id}', ${!task.completed})">
+                ${task.completed ? '↩️ 撤销' : '✓ 完成'}
+            </button>
+            <button class="task-btn delete" onclick="deleteTask('${task._id}')">🗑️ 删除</button>
+        </div>
+    `;
+    return card;
+}
+
+// 打开模态框
+function openModal() {
+    document.getElementById('taskModal').classList.add('show');
+    document.getElementById('taskForm').reset();
+    document.getElementById('taskId').value = '';
+    document.querySelector('.modal-header h2').textContent = '新建任务';
+}
+
+// 关闭模态框
+function closeModal() {
+    document.getElementById('taskModal').classList.remove('show');
+}
+
+// 提交表单
+async function handleSubmit(e) {
+    e.preventDefault();
+
+    const title = document.getElementById('title').value;
+    const description = document.getElementById('description').value;
+    const urgency = document.getElementById('urgency').value;
+    const difficulty = document.getElementById('difficulty').value;
+    const taskId = document.getElementById('taskId').value;
+
+    const taskData = {
+        title,
+        description,
+        urgency,
+        difficulty
+    };
+
+    try {
+        let response;
+        if (taskId) {
+            // 更新任务
+            response = await fetch(`${API_URL}/tasks/${taskId}`, {
+                method: 'PUT',
+                headers: {
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify(taskData)
+            });
+        } else {
+            // 创建新任务
+            response = await fetch(`${API_URL}/tasks`, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify(taskData)
+            });
+        }
+
+        if (response.ok) {
+            closeModal();
+            loadTasks();
+        } else {
+            alert('操作失败，请重试');
+        }
+    } catch (error) {
+        console.error('错误:', error);
+        alert('发生错误，请重试');
+    }
+}
+
+// 切换完成状态
+async function toggleComplete(taskId, completed) {
+    try {
+        await fetch(`${API_URL}/tasks/${taskId}`, {
+            method: 'PUT',
+            headers: {
+                'Content-Type': 'application/json'
+            },
+            body: JSON.stringify({ completed })
+        });
+        loadTasks();
+    } catch (error) {
+        console.error('错误:', error);
+    }
+}
+
+// 删除任务
+async function deleteTask(taskId) {
+    if (confirm('确定要删除这个任务吗？')) {
+        try {
+            await fetch(`${API_URL}/tasks/${taskId}`, {
+                method: 'DELETE'
+            });
+            loadTasks();
+        } catch (error) {
+            console.error('错误:', error);
+        }
+    }
+}

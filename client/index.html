@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>任务矩阵笔记本</title>
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>📊 任务矩阵</h1>
+            <button class="add-button" onclick="openModal()">+</button>
+        </div>
+
+        <div class="matrix-container">
+            <div class="matrix">
+                <!-- 左上角 (空) -->
+                <div class="matrix-cell top-left"></div>
+
+                <!-- 紧急度标题 -->
+                <div class="urgency-header">
+                    <div class="urgency-label urgency-low">低紧急度</div>
+                    <div class="urgency-label urgency-high">高紧急度</div>
+                </div>
+
+                <!-- 难度标题 -->
+                <div class="difficulty-header">
+                    <div class="difficulty-label difficulty-high">高<br>难度</div>
+                    <div class="difficulty-label difficulty-low">低<br>难度</div>
+                </div>
+
+                <!-- 象限 1: 高紧急 + 高难度 (优先处理) -->
+                <div class="matrix-cell high-urgency-high-difficulty">
+                    <div class="quadrant-title">🔥 优先处理</div>
+                    <div class="tasks-container" id="tasks-1"></div>
+                </div>
+
+                <!-- 象限 2: 低紧急 + 高难度 (提升自我) -->
+                <div class="matrix-cell low-urgency-high-difficulty">
+                    <div class="quadrant-title">📚 提升自我</div>
+                    <div class="tasks-container" id="tasks-2"></div>
+                </div>
+
+                <!-- 象限 3: 高紧急 + 低难度 (立即处理) -->
+                <div class="matrix-cell high-urgency-low-difficulty">
+                    <div class="quadrant-title">⚡ 立即处理</div>
+                    <div class="tasks-container" id="tasks-3"></div>
+                </div>
+
+                <!-- 象限 4: 低紧急 + 低难度 (适度娱乐) -->
+                <div class="matrix-cell low-urgency-low-difficulty">
+                    <div class="quadrant-title">🎮 适度娱乐</div>
+                    <div class="tasks-container" id="tasks-4"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 任务模态框 -->
+    <div id="taskModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2>新建任务</h2>
+                <button class="modal-close">&times;</button>
+            </div>
+
+            <form id="taskForm">
+                <input type="hidden" id="taskId">
+
+                <div class="form-group">
+                    <label for="title">任务标题 *</label>
+                    <input type="text" id="title" required placeholder="输入任务标题">
+                </div>
+
+                <div class="form-group">
+                    <label for="description">任务描述</label>
+                    <textarea id="description" placeholder="输入任务描述（可选）"></textarea>
+                </div>
+
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="urgency">紧急度 *</label>
+                        <select id="urgency" required>
+                            <option value="low">低紧急</option>
+                            <option value="high">高紧急</option>
+                        </select>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="difficulty">难度 *</label>
+                        <select id="difficulty" required>
+                            <option value="low">低难度</option>
+                            <option value="high">高难度</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="modal-buttons">
+                    <button type="button" class="btn btn-secondary">取消</button>
+                    <button type="submit" class="btn btn-primary">保存任务</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script src="js/app.js"></script>
+</body>
+</html>
