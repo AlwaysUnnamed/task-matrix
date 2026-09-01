@@ -23,8 +23,14 @@ mongoose.connect(process.env.MONGODB_URI)
     .catch(err => console.log('❌ MongoDB error:', err));
 
 // Routes
+// Routes
 const taskRoutes = require('./routes/tasks');
-app.use('/api/tasks', taskRoutes);
+const authRoutes = require('./routes/auth');
+const auth = require('./middleware/auth');
+
+app.use('/api/auth', authRoutes);                                  // 登录注册：不需要令牌
+app.use('/api/tasks', auth, taskRoutes);                           // 任务接口：先过门卫
+
 app.get('/api/health', (req, res) => {
     res.json({ status: 'Server is running' });
 });

@@ -10,7 +10,11 @@
     <div class="container">
         <div class="header">
             <h1>📊 任务矩阵</h1>
-            <button class="add-button" onclick="openModal()">+</button>
+            <div style="display: flex; gap: 15px; align-items: center;">
+                <span id="currentUser" style="font-weight: bold; color: #666;"></span>
+                <button class="btn btn-secondary" id="logoutBtn">退出登录</button>
+                <button class="add-button" onclick="openModal()">+</button>
+            </div>
         </div>
 
         <div class="matrix-container">
@@ -100,6 +104,29 @@
                 <div class="modal-buttons">
                     <button type="button" class="btn btn-secondary">取消</button>
                     <button type="submit" class="btn btn-primary">保存任务</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+        <!-- 登录模态框 -->
+    <div id="loginModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2>登录 / 注册</h2>
+            </div>
+            <form id="loginForm">
+                <div class="form-group">
+                    <label for="loginUsername">用户名</label>
+                    <input type="text" id="loginUsername" required minlength="3" maxlength="20">
+                </div>
+                <div class="form-group">
+                    <label for="loginPassword">密码（至少6位）</label>
+                    <input type="password" id="loginPassword" required minlength="6">
+                </div>
+                <div class="modal-buttons">
+                    <button type="button" class="btn btn-secondary" id="doRegister">注册新账号</button>
+                    <button type="submit" class="btn btn-primary">登录</button>
                 </div>
             </form>
         </div>

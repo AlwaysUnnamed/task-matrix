@@ -2,12 +2,34 @@ const API_URL = 'https://task-matrix-api-306426-11-1479099197.sh.run.tcloudbase.
 
 // 任务数据
 let tasks = [];
+let token = localStorage.getItem('token');
+let currentUser = localStorage.getItem('username');
+
+// All requests carry a token
+function apiFetch(url, options = {}) {
+    options.headers = {
+        'Content-Type': 'application/json',
+        ...(options.headers || {}),
+        Authorization: `Bearer ${token}`
+    };
+    return fetch(url, options);
+}
 
 // 页面加载时获取任务
 document.addEventListener('DOMContentLoaded', () => {
-    loadTasks();
     setupEventListeners();
+    if (token) {
+        enterApp();
+    } else {
+        document.getElementById('loginModal').classList.add('show');
+    }
 });
+
+function enterApp() {
+    document.getElementById('loginModal').classList.remove('show');
+    document.getElementById('currentUser').textContent = currentUser;
+    loadTasks();
+}
 
 // 设置事件监听
 function setupEventListeners() {
@@ -22,18 +44,35 @@ function setupEventListeners() {
             closeModal();
         }
     });
+        // Login / register / logout
+    document.getElementById('loginForm').addEventListener('submit', (e) => {
+        e.preventDefault();
+        doLoginOrRegister('login');
+    });
+    document.getElementById('doRegister').addEventListener('click', () => doLoginOrRegister('register'));
+    document.getElementById('logoutBtn').addEventListener('click', () => {
+        localStorage.removeItem('token');
+        localStorage.removeItem('username');
+        location.reload();
+    });
+
 }
 
 // 加载所有任务
 async function loadTasks() {
     try {
-        const response = await fetch(`${API_URL}/tasks`);
+        const response = await apiFetch(`${API_URL}/tasks`);
+        if (response.status === 401) {
+            document.getElementById('loginModal').classList.add('show');
+            return;
+        }
         tasks = await response.json();
         renderMatrix();
     } catch (error) {
         console.error('加载任务失败:', error);
     }
 }
+
 
 // 渲染矩阵
 function renderMatrix() {
@@ -102,6 +141,29 @@ function openModal() {
 function closeModal() {
     document.getElementById('taskModal').classList.remove('show');
 }
+
+// 登录 / 注册
+async function doLoginOrRegister(action) {
+    const username = document.getElementById('loginUsername').value.trim();
+    const password = document.getElementById('loginPassword').value;
+    try {
+        const res = await fetch(`${API_URL}/auth/${action}`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ username, password })
+        });
+        const data = await res.json();
+        if (!res.ok) return alert(data.error || '操作失败');
+        token = data.token;
+        currentUser = data.username;
+        localStorage.setItem('token', token);
+        localStorage.setItem('username', currentUser);
+        enterApp();
+    } catch (error) {
+        alert('网络错误，请重试');
+    }
+}
+
 
 // 提交表单
 async function handleSubmit(e) {
