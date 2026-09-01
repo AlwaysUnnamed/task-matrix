@@ -1,4 +1,4 @@
-const API_URL = 'task-matrix-api-306426-11-1479099197.sh.run.tcloudbase.com';
+const API_URL = 'https://task-matrix-api-306426-11-1479099197.sh.run.tcloudbase.com/api';
 
 // 任务数据
 let tasks = [];
