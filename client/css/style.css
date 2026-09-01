@@ -71,7 +71,7 @@ body {
     grid-template-columns: 150px 1fr 1fr;
     grid-template-rows: 80px 1fr 1fr;
     gap: 15px;
-    min-height: 800px;
+    height: 800px;
 }
 
 .matrix-cell {
@@ -148,33 +148,36 @@ body {
     background: linear-gradient(135deg, #fa709a 0%, #fee140 100%);
 }
 
+/* 四个格子统一穿浅绿衣服（新加的） */
+.high-urgency-high-difficulty,
+.low-urgency-high-difficulty,
+.high-urgency-low-difficulty,
+.low-urgency-low-difficulty {
+    background: linear-gradient(135deg, rgba(132, 250, 176, 0.12) 0%, rgba(143, 211, 244, 0.12) 100%);
+    border-color: #84fab0;
+}
+
+/* 四个格子各住各的地址（原有的，删掉颜色行后剩下的） */
 .high-urgency-high-difficulty {
     grid-column: 2;
     grid-row: 2;
-    background: linear-gradient(135deg, rgba(250, 112, 154, 0.2) 0%, rgba(254, 225, 64, 0.2) 100%);
-    border-color: #fa709a;
 }
 
 .low-urgency-high-difficulty {
     grid-column: 3;
     grid-row: 2;
-    background: linear-gradient(135deg, rgba(250, 112, 154, 0.1) 0%, rgba(254, 225, 64, 0.1) 100%);
-    border-color: #fa709a;
 }
 
 .high-urgency-low-difficulty {
     grid-column: 2;
     grid-row: 3;
-    background: linear-gradient(135deg, rgba(250, 112, 154, 0.1) 0%, rgba(254, 225, 64, 0.1) 100%);
-    border-color: #fa709a;
 }
 
 .low-urgency-low-difficulty {
     grid-column: 3;
     grid-row: 3;
-    background: linear-gradient(135deg, rgba(250, 112, 154, 0.1) 0%, rgba(254, 225, 64, 0.1) 100%);
-    border-color: #fa709a;
 }
+
 
 .quadrant-title {
     font-size: 12px;
@@ -461,4 +464,12 @@ body {
     .task-description {
         font-size: 11px;
     }
+    .matrix-cell::-webkit-scrollbar {
+        width: 6px;
+    }
+    .matrix-cell::-webkit-scrollbar-thumb {
+        background: #c0c0c0;
+        border-radius: 3px;
+    }
+
 }
