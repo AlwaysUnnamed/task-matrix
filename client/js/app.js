@@ -84,8 +84,11 @@ function renderMatrix() {
         }
     }
 
-    // 按截止日期排序：有日期的在前（近的在前），没日期的垫底
+    // 排序：未完成在前，已完成沉底；组内再按截止日期（近的在前，没日期的垫底）
     const sorted = [...tasks].sort((a, b) => {
+        // 第一优先：完成状态 —— 未完成排上面，已完成沉到最底
+        if (!!a.completed !== !!b.completed) return a.completed ? 1 : -1;
+        // 第二优先：截止日期 —— 有日期的在前（近的在前），没日期的垫底
         if (a.dueDate && b.dueDate) return new Date(a.dueDate) - new Date(b.dueDate);
         if (a.dueDate) return -1;
         if (b.dueDate) return 1;
