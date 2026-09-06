@@ -55,6 +55,7 @@ function setupEventListeners() {
         localStorage.removeItem('username');
         location.reload();
     });
+    document.getElementById('exportCalendarBtn').addEventListener('click', exportToCalendar);
 
 }
 
@@ -249,4 +250,92 @@ async function deleteTask(taskId) {
             console.error('错误:', error);
         }
     }
+}
+
+// 导出有截止日期且未完成的任务为 .ics 日历文件（双击导入任何日历软件）
+function exportToCalendar() {
+    const events = tasks.filter(t => t.dueDate && !t.completed);
+    if (events.length === 0) {
+        return alert('当前没有带截止日期的未完成任务');
+    }
+
+    const lines = [
+        'BEGIN:VCALENDAR',
+        'VERSION:2.0',
+        'PRODID:-//task-matrix//EN',
+        'CALSCALE:GREGORIAN',
+        'METHOD:PUBLISH',
+        'X-WR-CALNAME:任务矩阵',
+        'X-WR-TIMEZONE:UTC'
+    ];
+
+    const now = formatICSDate(new Date());
+    events.forEach(task => {
+        const d = new Date(task.dueDate);
+        const start = formatICSDateOnly(d);
+        const end = formatICSDateOnly(addOneDay(d));
+        lines.push('BEGIN:VEVENT');
+        lines.push(`UID:task-${task._id}@task-matrix`);
+        lines.push(`DTSTAMP:${now}`);
+        lines.push(`DTSTART;VALUE=DATE:${start}`);
+        lines.push(`DTEND;VALUE=DATE:${end}`);
+        lines.push(`SUMMARY:${escapeICS(task.title)}`);
+        if (task.description) {
+            lines.push(`DESCRIPTION:${escapeICS(task.description)}`);
+        }
+        lines.push('END:VEVENT');
+    });
+
+    lines.push('END:VCALENDAR');
+
+    const ics = lines.join('\r\n');
+    downloadICS(ics, `task-matrix-${formatDateForFilename(new Date())}.ics`);
+}
+
+// 格式化 UTC 时间为 ICS DTSTAMP: YYYYMMDDTHHMMSSZ
+function formatICSDate(d) {
+    const pad = n => String(n).padStart(2, '0');
+    return `${d.getUTCFullYear()}${pad(d.getUTCMonth() + 1)}${pad(d.getUTCDate())}T${pad(d.getUTCHours())}${pad(d.getUTCMinutes())}${pad(d.getUTCSeconds())}Z`;
+}
+
+// 格式化为全天日期: YYYYMMDD（UTC）
+function formatICSDateOnly(d) {
+    const pad = n => String(n).padStart(2, '0');
+    return `${d.getUTCFullYear()}${pad(d.getUTCMonth() + 1)}${pad(d.getUTCDate())}`;
+}
+
+// 全天事件的 DTEND 是 exclusive（不包含当天），所以 +1 天
+function addOneDay(d) {
+    const nd = new Date(d);
+    nd.setUTCDate(nd.getUTCDate() + 1);
+    return nd;
+}
+
+// 转义 ICS 文本字段中的特殊字符
+function escapeICS(text) {
+    if (!text) return '';
+    return String(text)
+        .replace(/\\/g, '\\\\')
+        .replace(/\n/g, '\\n')
+        .replace(/,/g, '\\,')
+        .replace(/;/g, '\\;');
+}
+
+// 文件名用日期: YYYYMMDD
+function formatDateForFilename(d) {
+    const pad = n => String(n).padStart(2, '0');
+    return `${d.getFullYear()}${pad(d.getMonth() + 1)}${pad(d.getDate())}`;
+}
+
+// 触发浏览器下载 .ics 文件
+function downloadICS(content, filename) {
+    const blob = new Blob([content], { type: 'text/calendar;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
 }
