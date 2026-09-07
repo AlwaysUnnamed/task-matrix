@@ -75,34 +75,39 @@ async function loadTasks() {
 }
 
 
-// 渲染矩阵
+// 渲染：四象限矩阵 + General 列表
 function renderMatrix() {
     // 清空所有象限
     for (let i = 1; i <= 4; i++) {
         const container = document.getElementById(`tasks-${i}`);
-        if (container) {
-            container.innerHTML = '';
-        }
+        if (container) container.innerHTML = '';
     }
+    const generalContainer = document.getElementById('general-tasks');
+    if (generalContainer) generalContainer.innerHTML = '';
 
-    // 排序：未完成在前，已完成沉底；组内再按截止日期（近的在前，没日期的垫底）
-    const sorted = [...tasks].sort((a, b) => {
-        // 第一优先：完成状态 —— 未完成排上面，已完成沉到最底
+    // 拆成两组：四象限任务（兼容旧数据：没 type 字段的视为 quadrant） + General 任务
+    const quadrantTasks = tasks.filter(t => !t.type || t.type === 'quadrant');
+    const generalTasks = tasks.filter(t => t.type === 'general');
+
+    // 排序：未完成在前，已完成沉底；组内再按截止日期
+    const sortFn = (a, b) => {
         if (!!a.completed !== !!b.completed) return a.completed ? 1 : -1;
-        // 第二优先：截止日期 —— 有日期的在前（近的在前），没日期的垫底
         if (a.dueDate && b.dueDate) return new Date(a.dueDate) - new Date(b.dueDate);
         if (a.dueDate) return -1;
         if (b.dueDate) return 1;
         return 0;
-    });
+    };
 
-    // 分类任务并渲染
-    sorted.forEach(task => {
+    // 渲染四象限
+    quadrantTasks.sort(sortFn).forEach(task => {
         const quadrant = getQuadrant(task.urgency, task.difficulty);
         const container = document.getElementById(`tasks-${quadrant}`);
-        if (container) {
-            container.appendChild(createTaskCard(task));
-        }
+        if (container) container.appendChild(createTaskCard(task));
+    });
+
+    // 渲染 General
+    generalTasks.sort(sortFn).forEach(task => {
+        if (generalContainer) generalContainer.appendChild(createTaskCard(task));
     });
 }
 
@@ -121,7 +126,7 @@ function createTaskCard(task) {
     card.className = `task-card ${task.completed ? 'completed' : ''}`;
     card.innerHTML = `
         <div class="task-title">${task.title}</div>
-        ${task.dueDate ? `<div class="task-description">📅 ${new Date(task.dueDate).toLocaleDateString('zh-CN')}</div>` : ''}
+        ${formatTaskDateTime(task)}
         ${task.description ? `<div class="task-description">${task.description}</div>` : ''}
         <div class="task-actions">
             <button class="task-btn complete" onclick="toggleComplete('${task._id}', ${!task.completed})">
@@ -139,6 +144,28 @@ function openModal() {
     document.getElementById('taskForm').reset();
     document.getElementById('taskId').value = '';
     document.querySelector('.modal-header h2').textContent = '新建任务';
+    document.getElementById('type').value = 'quadrant';
+    document.getElementById('dueDate').value = '';
+    document.getElementById('dueEndDate').value = '';
+    onTypeChange();
+}
+
+// 切换任务类型：general 时紧急度/难度变灰、可不填
+function onTypeChange() {
+    const type = document.getElementById('type').value;
+    const isQuadrant = type === 'quadrant';
+    const quadrantFields = document.getElementById('quadrantFields');
+    const urgency = document.getElementById('urgency');
+    const difficulty = document.getElementById('difficulty');
+    if (isQuadrant) {
+        quadrantFields.style.opacity = '1';
+        urgency.required = true;
+        difficulty.required = true;
+    } else {
+        quadrantFields.style.opacity = '0.4';
+        urgency.required = false;
+        difficulty.required = false;
+    }
 }
 
 // 关闭模态框
@@ -175,17 +202,26 @@ async function handleSubmit(e) {
 
     const title = document.getElementById('title').value;
     const description = document.getElementById('description').value;
+    const type = document.getElementById('type').value;
     const urgency = document.getElementById('urgency').value;
     const difficulty = document.getElementById('difficulty').value;
     const taskId = document.getElementById('taskId').value;
-    const dueDate = document.getElementById('dueDate').value;  // 空时是 ''，选了是 '2026-09-05'
+    const dueDate = document.getElementById('dueDate').value;
+    const dueEndDate = document.getElementById('dueEndDate').value;
+
+    // 验证结束时间不能早于开始时间
+    if (dueDate && dueEndDate && new Date(dueEndDate) < new Date(dueDate)) {
+        return alert('结束时间不能早于开始时间');
+    }
 
     const taskData = {
         title,
         description,
-        urgency,
-        difficulty,
-        dueDate: dueDate || null    // 空字符串转成 null，避免后端报日期格式错
+        type,
+        urgency: type === 'general' ? undefined : urgency,
+        difficulty: type === 'general' ? undefined : difficulty,
+        dueDate: dueDate || null,
+        dueEndDate: dueEndDate || null
     };
 
     try {
@@ -272,13 +308,27 @@ function exportToCalendar() {
     const now = formatICSDate(new Date());
     events.forEach(task => {
         const d = new Date(task.dueDate);
-        const start = formatICSDateOnly(d);
-        const end = formatICSDateOnly(addOneDay(d));
+        const hasTime = (d.getUTCHours() !== 0 || d.getUTCMinutes() !== 0 || d.getUTCSeconds() !== 0);
+
         lines.push('BEGIN:VEVENT');
         lines.push(`UID:task-${task._id}@task-matrix`);
         lines.push(`DTSTAMP:${now}`);
-        lines.push(`DTSTART;VALUE=DATE:${start}`);
-        lines.push(`DTEND;VALUE=DATE:${end}`);
+
+        if (task.dueEndDate) {
+            // 定时事件：用户选定了开始和结束时间
+            const end = new Date(task.dueEndDate);
+            lines.push(`DTSTART:${formatICSDate(d)}`);
+            lines.push(`DTEND:${formatICSDate(end)}`);
+        } else if (hasTime) {
+            // 有开始时间但没结束时间：fallback 到 +1 小时
+            lines.push(`DTSTART:${formatICSDate(d)}`);
+            lines.push(`DTEND:${formatICSDate(addHours(d, 1))}`);
+        } else {
+            // 全天事件（兼容旧数据）
+            lines.push(`DTSTART;VALUE=DATE:${formatICSDateOnly(d)}`);
+            lines.push(`DTEND;VALUE=DATE:${formatICSDateOnly(addOneDay(d))}`);
+        }
+
         lines.push(`SUMMARY:${escapeICS(task.title)}`);
         if (task.description) {
             lines.push(`DESCRIPTION:${escapeICS(task.description)}`);
@@ -338,4 +388,31 @@ function downloadICS(content, filename) {
     a.click();
     document.body.removeChild(a);
     URL.revokeObjectURL(url);
+}
+
+// 卡片日期显示：区分全天 / 定时 / 时段
+function formatTaskDateTime(task) {
+    if (!task.dueDate) return '';
+    const start = new Date(task.dueDate);
+    const hasTime = (start.getHours() !== 0 || start.getMinutes() !== 0 || start.getSeconds() !== 0);
+    const fmt = (d, withTime) => {
+        const date = d.toLocaleDateString('zh-CN');
+        if (!withTime) return date;
+        const time = d.toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit' });
+        return `${date} ${time}`;
+    };
+    const startStr = fmt(start, hasTime);
+    if (task.dueEndDate) {
+        const end = new Date(task.dueEndDate);
+        const endHasTime = (end.getHours() !== 0 || end.getMinutes() !== 0 || end.getSeconds() !== 0);
+        return `<div class="task-description">📅 ${startStr} – ${fmt(end, endHasTime)}</div>`;
+    }
+    return `<div class="task-description">📅 ${startStr}</div>`;
+}
+
+// 给定小时数偏移
+function addHours(d, h) {
+    const nd = new Date(d);
+    nd.setUTCHours(nd.getUTCHours() + h);
+    return nd;
 }

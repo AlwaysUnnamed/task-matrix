@@ -55,6 +55,11 @@
                     <div class="tasks-container" id="tasks-4"></div>
                 </div>
             </div>
+
+            <div class="general-area">
+                <div class="general-title">📋 General 任务</div>
+                <div id="general-tasks" class="tasks-container"></div>
+            </div>
         </div>
     </div>
 
@@ -70,6 +75,14 @@
                 <input type="hidden" id="taskId">
 
                 <div class="form-group">
+                    <label for="type">任务类型</label>
+                    <select id="type" onchange="onTypeChange()">
+                        <option value="quadrant">四象限矩阵</option>
+                        <option value="general">General（无需分类）</option>
+                    </select>
+                </div>
+
+                <div class="form-group">
                     <label for="title">任务标题 *</label>
                     <input type="text" id="title" required placeholder="输入任务标题">
                 </div>
@@ -79,7 +92,7 @@
                     <textarea id="description" placeholder="输入任务描述（可选）"></textarea>
                 </div>
 
-                <div class="form-row">
+                <div class="form-row" id="quadrantFields">
                     <div class="form-group">
                         <label for="urgency">紧急度 *</label>
                         <select id="urgency" required>
@@ -95,10 +108,17 @@
                             <option value="high">高难度</option>
                         </select>
                     </div>
+                </div>
+
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="dueDate">开始时间</label>
+                        <input type="datetime-local" id="dueDate">
+                    </div>
 
                     <div class="form-group">
-                        <label for="dueDate">截止日期</label>
-                        <input type="date" id="dueDate">
+                        <label for="dueEndDate">结束时间</label>
+                        <input type="datetime-local" id="dueEndDate">
                     </div>
                 </div>
 

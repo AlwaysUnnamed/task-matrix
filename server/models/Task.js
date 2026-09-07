@@ -10,17 +10,24 @@ const taskSchema = new mongoose.Schema({
         type: String,
         maxlength: 500
     },
+    type: {
+        type: String,
+        enum: ['quadrant', 'general'],
+        default: 'quadrant'
+    },
     urgency: {
         type: String,
-        enum: ['low', 'high'],
-        default: 'low'
+        enum: ['low', 'high']
     },
     difficulty: {
         type: String,
-        enum: ['low', 'high'],
-        default: 'low'
+        enum: ['low', 'high']
     },
     dueDate: {
+        type: Date,
+        default: null
+    },
+    dueEndDate: {
         type: Date,
         default: null
     },

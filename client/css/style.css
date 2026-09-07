@@ -63,7 +63,11 @@ body {
     border-radius: 15px;
     padding: 30px;
     box-shadow: 0 10px 30px rgba(0, 0, 0, 0.1);
-    overflow: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+    height: 800px;
+    overflow: hidden;
 }
 
 .matrix {
@@ -71,7 +75,27 @@ body {
     grid-template-columns: 150px 1fr 1fr;
     grid-template-rows: 80px 1fr 1fr;
     gap: 15px;
-    height: 800px;
+    flex: 2;
+    min-height: 0;
+}
+
+.general-area {
+    flex: 1;
+    min-height: 0;
+    background: rgba(132, 250, 176, 0.05);
+    border: 2px solid #84fab0;
+    border-radius: 10px;
+    padding: 15px;
+    overflow-y: auto;
+}
+
+.general-title {
+    font-size: 14px;
+    font-weight: bold;
+    color: #0F6E56;
+    margin-bottom: 10px;
+    padding-bottom: 8px;
+    border-bottom: 1px solid #84fab0;
 }
 
 .matrix-cell {
@@ -420,7 +444,10 @@ body {
 @media (max-width: 768px) {
     .matrix {
         grid-template-columns: 100px 1fr 1fr;
-        min-height: 600px;
+    }
+
+    .matrix-container {
+        height: 600px;
     }
 
     .header h1 {
@@ -446,11 +473,11 @@ body {
     .matrix {
         grid-template-columns: 80px 1fr 1fr;
         gap: 10px;
-        min-height: 500px;
     }
 
     .matrix-container {
         padding: 15px;
+        height: 500px;
     }
 
     .header {
