@@ -251,10 +251,13 @@ async function handleSubmit(e) {
     const dueEndDate = document.getElementById('dueEndDate').value;
 
     // 新建不传 type（后端默认 general）；编辑时 type 由拖放控制，不在表单改
+    // datetime-local 的 value 是"本地时间、无时区"（如 2026-09-08T15:00）。
+    // 直接发给后端会被 JS 当成 UTC 解析，导致显示晚 8 小时。
+    // 这里用 new Date(值).toISOString() 转成"带时区、正确的 UTC 时刻"，后端存对后返回再转回本地 = 原样。
     const taskData = {
         title,
         description,
-        dueEndDate: dueEndDate || null
+        dueEndDate: dueEndDate ? new Date(dueEndDate).toISOString() : null
     };
 
     try {
