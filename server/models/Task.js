@@ -10,23 +10,13 @@ const taskSchema = new mongoose.Schema({
         type: String,
         maxlength: 500
     },
+    // 任务类型：策划 / 作业 / 活动 / 课外 / 通用
     type: {
         type: String,
-        enum: ['quadrant', 'general'],
-        default: 'quadrant'
+        enum: ['planning', 'homework', 'activity', 'extracurricular', 'general'],
+        required: true
     },
-    urgency: {
-        type: String,
-        enum: ['low', 'high']
-    },
-    difficulty: {
-        type: String,
-        enum: ['low', 'high']
-    },
-    dueDate: {
-        type: Date,
-        default: null
-    },
+    // 截止时间（可选；纯 datetime-local 精度）
     dueEndDate: {
         type: Date,
         default: null
@@ -36,7 +26,6 @@ const taskSchema = new mongoose.Schema({
         ref: 'User',
         required: true
     },
-
     completed: {
         type: Boolean,
         default: false

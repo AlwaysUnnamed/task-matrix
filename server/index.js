@@ -16,13 +16,28 @@ app.use(express.json());
 const path = require('path');
 app.use(express.static(path.join(__dirname, '..', 'client')));
 
-
 // Connect MongoDB
 mongoose.connect(process.env.MONGODB_URI)
-    .then(() => console.log('✅ MongoDB connected'))
+    .then(async () => {
+        console.log('✅ MongoDB connected');
+
+        // 一次性迁移：旧数据（type='quadrant' 或没有 type 字段）全部归到 'general'
+        // updateMany 走原生 driver，不触发 Mongoose enum 校验，幂等安全
+        try {
+            const Task = require('./models/Task');
+            const result = await Task.collection.updateMany(
+                { type: { $nin: ['planning', 'homework', 'activity', 'extracurricular', 'general'] } },
+                { $set: { type: 'general' } }
+            );
+            if (result.modifiedCount > 0) {
+                console.log(`🔁 已迁移 ${result.modifiedCount} 条旧任务到 general`);
+            }
+        } catch (err) {
+            console.error('⚠️ 迁移失败（不影响服务）:', err.message);
+        }
+    })
     .catch(err => console.log('❌ MongoDB error:', err));
 
-// Routes
 // Routes
 const taskRoutes = require('./routes/tasks');
 const authRoutes = require('./routes/auth');

@@ -5,6 +5,14 @@ let tasks = [];
 let token = localStorage.getItem('token');
 let currentUser = localStorage.getItem('username');
 
+// 分类 → DOM 容器 id 映射
+const CATEGORY_CONTAINERS = {
+    planning: 'tasks-planning',
+    homework: 'tasks-homework',
+    activity: 'tasks-activity',
+    extracurricular: 'tasks-extracurricular'
+};
+
 // All requests carry a token
 function apiFetch(url, options = {}) {
     options.headers = {
@@ -37,14 +45,14 @@ function setupEventListeners() {
     document.querySelector('.modal-close').addEventListener('click', closeModal);
     document.querySelector('.btn-secondary').addEventListener('click', closeModal);
     document.querySelector('#taskForm').addEventListener('submit', handleSubmit);
-    
+
     // 点击模态框外部关闭
     document.getElementById('taskModal').addEventListener('click', (e) => {
         if (e.target.id === 'taskModal') {
             closeModal();
         }
     });
-        // Login / register / logout
+    // Login / register / logout
     document.getElementById('loginForm').addEventListener('submit', (e) => {
         e.preventDefault();
         doLoginOrRegister('login');
@@ -56,7 +64,6 @@ function setupEventListeners() {
         location.reload();
     });
     document.getElementById('exportCalendarBtn').addEventListener('click', exportToCalendar);
-
 }
 
 // 加载所有任务
@@ -75,55 +82,38 @@ async function loadTasks() {
 }
 
 
-// 渲染：四象限矩阵 + General 列表
+// 渲染：4 个分类格 + General 列表
 function renderMatrix() {
-    // 清空所有象限
-    for (let i = 1; i <= 4; i++) {
-        const container = document.getElementById(`tasks-${i}`);
-        if (container) container.innerHTML = '';
-    }
+    // 清空所有分类格
+    Object.values(CATEGORY_CONTAINERS).forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.innerHTML = '';
+    });
     const generalContainer = document.getElementById('general-tasks');
     if (generalContainer) generalContainer.innerHTML = '';
-
-    // 拆成两组：四象限任务（兼容旧数据：没 type 字段的视为 quadrant） + General 任务
-    const quadrantTasks = tasks.filter(t => !t.type || t.type === 'quadrant');
-    const generalTasks = tasks.filter(t => t.type === 'general');
 
     // 排序：未完成在前，已完成沉底；组内再按截止日期
     const sortFn = (a, b) => {
         if (!!a.completed !== !!b.completed) return a.completed ? 1 : -1;
-        if (a.dueDate && b.dueDate) return new Date(a.dueDate) - new Date(b.dueDate);
-        if (a.dueDate) return -1;
-        if (b.dueDate) return 1;
+        if (a.dueEndDate && b.dueEndDate) return new Date(a.dueEndDate) - new Date(b.dueEndDate);
+        if (a.dueEndDate) return -1;
+        if (b.dueEndDate) return 1;
         return 0;
     };
 
-    // 渲染四象限
-    quadrantTasks.sort(sortFn).forEach(task => {
-        const quadrant = getQuadrant(task.urgency, task.difficulty);
-        const container = document.getElementById(`tasks-${quadrant}`);
+    tasks.slice().sort(sortFn).forEach(task => {
+        // 未知 type 一律归 general（防御性兜底，正常不会出现）
+        const containerId = CATEGORY_CONTAINERS[task.type] || 'general-tasks';
+        const container = document.getElementById(containerId);
         if (container) container.appendChild(createTaskCard(task));
     });
-
-    // 渲染 General
-    generalTasks.sort(sortFn).forEach(task => {
-        if (generalContainer) generalContainer.appendChild(createTaskCard(task));
-    });
 }
 
-
-// 获取象限号（1-4）
-function getQuadrant(urgency, difficulty) {
-    if (urgency === 'high' && difficulty === 'high') return 1;
-    if (urgency === 'low' && difficulty === 'high') return 2;
-    if (urgency === 'high' && difficulty === 'low') return 3;
-    if (urgency === 'low' && difficulty === 'low') return 4;
-}
 
 // 创建任务卡片
 function createTaskCard(task) {
     const card = document.createElement('div');
-    card.className = `task-card ${task.completed ? 'completed' : ''}`;
+    card.className = `task-card cat-${task.type} ${task.completed ? 'completed' : ''}`;
     card.innerHTML = `
         <div class="task-title">${task.title}</div>
         ${formatTaskDateTime(task)}
@@ -144,28 +134,8 @@ function openModal() {
     document.getElementById('taskForm').reset();
     document.getElementById('taskId').value = '';
     document.querySelector('.modal-header h2').textContent = '新建任务';
-    document.getElementById('type').value = 'quadrant';
-    document.getElementById('dueDate').value = '';
+    document.getElementById('type').value = 'planning';
     document.getElementById('dueEndDate').value = '';
-    onTypeChange();
-}
-
-// 切换任务类型：general 时紧急度/难度变灰、可不填
-function onTypeChange() {
-    const type = document.getElementById('type').value;
-    const isQuadrant = type === 'quadrant';
-    const quadrantFields = document.getElementById('quadrantFields');
-    const urgency = document.getElementById('urgency');
-    const difficulty = document.getElementById('difficulty');
-    if (isQuadrant) {
-        quadrantFields.style.opacity = '1';
-        urgency.required = true;
-        difficulty.required = true;
-    } else {
-        quadrantFields.style.opacity = '0.4';
-        urgency.required = false;
-        difficulty.required = false;
-    }
 }
 
 // 关闭模态框
@@ -203,24 +173,13 @@ async function handleSubmit(e) {
     const title = document.getElementById('title').value;
     const description = document.getElementById('description').value;
     const type = document.getElementById('type').value;
-    const urgency = document.getElementById('urgency').value;
-    const difficulty = document.getElementById('difficulty').value;
     const taskId = document.getElementById('taskId').value;
-    const dueDate = document.getElementById('dueDate').value;
     const dueEndDate = document.getElementById('dueEndDate').value;
-
-    // 验证结束时间不能早于开始时间
-    if (dueDate && dueEndDate && new Date(dueEndDate) < new Date(dueDate)) {
-        return alert('结束时间不能早于开始时间');
-    }
 
     const taskData = {
         title,
         description,
         type,
-        urgency: type === 'general' ? undefined : urgency,
-        difficulty: type === 'general' ? undefined : difficulty,
-        dueDate: dueDate || null,
         dueEndDate: dueEndDate || null
     };
 
@@ -250,7 +209,8 @@ async function handleSubmit(e) {
             closeModal();
             loadTasks();
         } else {
-            alert('操作失败，请重试');
+            const data = await response.json().catch(() => ({}));
+            alert(data.error || '操作失败，请重试');
         }
     } catch (error) {
         console.error('错误:', error);
@@ -290,9 +250,9 @@ async function deleteTask(taskId) {
 
 // 导出有截止日期且未完成的任务为 .ics 日历文件（双击导入任何日历软件）
 function exportToCalendar() {
-    const events = tasks.filter(t => t.dueDate && !t.completed);
+    const events = tasks.filter(t => t.dueEndDate && !t.completed);
     if (events.length === 0) {
-        return alert('当前没有带截止日期的未完成任务');
+        return alert('当前没有带截止时间的未完成任务');
     }
 
     const lines = [
@@ -307,24 +267,20 @@ function exportToCalendar() {
 
     const now = formatICSDate(new Date());
     events.forEach(task => {
-        const d = new Date(task.dueDate);
+        const d = new Date(task.dueEndDate);
         const hasTime = (d.getUTCHours() !== 0 || d.getUTCMinutes() !== 0 || d.getUTCSeconds() !== 0);
 
         lines.push('BEGIN:VEVENT');
         lines.push(`UID:task-${task._id}@task-matrix`);
         lines.push(`DTSTAMP:${now}`);
 
-        if (task.dueEndDate) {
-            // 定时事件：用户选定了开始和结束时间
-            const end = new Date(task.dueEndDate);
+        if (hasTime) {
+            // 定时事件：只设截止时间，fallback 持续 1 小时
+            const end = addHours(d, 1);
             lines.push(`DTSTART:${formatICSDate(d)}`);
             lines.push(`DTEND:${formatICSDate(end)}`);
-        } else if (hasTime) {
-            // 有开始时间但没结束时间：fallback 到 +1 小时
-            lines.push(`DTSTART:${formatICSDate(d)}`);
-            lines.push(`DTEND:${formatICSDate(addHours(d, 1))}`);
         } else {
-            // 全天事件（兼容旧数据）
+            // 全天事件：DTEND 是 exclusive，+1 天
             lines.push(`DTSTART;VALUE=DATE:${formatICSDateOnly(d)}`);
             lines.push(`DTEND;VALUE=DATE:${formatICSDateOnly(addOneDay(d))}`);
         }
@@ -361,6 +317,13 @@ function addOneDay(d) {
     return nd;
 }
 
+// 给定小时数偏移
+function addHours(d, h) {
+    const nd = new Date(d);
+    nd.setUTCHours(nd.getUTCHours() + h);
+    return nd;
+}
+
 // 转义 ICS 文本字段中的特殊字符
 function escapeICS(text) {
     if (!text) return '';
@@ -390,29 +353,15 @@ function downloadICS(content, filename) {
     URL.revokeObjectURL(url);
 }
 
-// 卡片日期显示：区分全天 / 定时 / 时段
+// 卡片日期显示：仅截止时间；区分全天 / 定时
 function formatTaskDateTime(task) {
-    if (!task.dueDate) return '';
-    const start = new Date(task.dueDate);
-    const hasTime = (start.getHours() !== 0 || start.getMinutes() !== 0 || start.getSeconds() !== 0);
-    const fmt = (d, withTime) => {
-        const date = d.toLocaleDateString('zh-CN');
-        if (!withTime) return date;
-        const time = d.toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit' });
-        return `${date} ${time}`;
-    };
-    const startStr = fmt(start, hasTime);
-    if (task.dueEndDate) {
-        const end = new Date(task.dueEndDate);
-        const endHasTime = (end.getHours() !== 0 || end.getMinutes() !== 0 || end.getSeconds() !== 0);
-        return `<div class="task-description">📅 ${startStr} – ${fmt(end, endHasTime)}</div>`;
+    if (!task.dueEndDate) return '';
+    const end = new Date(task.dueEndDate);
+    const hasTime = (end.getHours() !== 0 || end.getMinutes() !== 0 || end.getSeconds() !== 0);
+    const date = end.toLocaleDateString('zh-CN');
+    if (!hasTime) {
+        return `<div class="task-description">⏰ 截止：${date}（全天）</div>`;
     }
-    return `<div class="task-description">📅 ${startStr}</div>`;
-}
-
-// 给定小时数偏移
-function addHours(d, h) {
-    const nd = new Date(d);
-    nd.setUTCHours(nd.getUTCHours() + h);
-    return nd;
+    const time = end.toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit' });
+    return `<div class="task-description">⏰ 截止：${date} ${time}</div>`;
 }

@@ -20,39 +20,28 @@
 
         <div class="matrix-container">
             <div class="matrix">
-                <!-- 左上角 (空) -->
-                <div class="matrix-cell top-left"></div>
-
-                <!-- 紧急度标题 -->
-                <div class="urgency-header">
-                    <div class="urgency-label urgency-high">高紧急度</div>
-                    <div class="urgency-label urgency-low">低紧急度</div>
+                <!-- 策划 -->
+                <div class="category-cell cat-planning">
+                    <div class="category-title cat-planning-title">📝 策划</div>
+                    <div class="tasks-container" id="tasks-planning"></div>
                 </div>
 
-                <!-- 难度标题 -->
-                <div class="difficulty-header">
-                    <div class="difficulty-label difficulty-high">高难度</div>
-                    <div class="difficulty-label difficulty-low">低难度</div>
+                <!-- 作业 -->
+                <div class="category-cell cat-homework">
+                    <div class="category-title cat-homework-title">📚 作业</div>
+                    <div class="tasks-container" id="tasks-homework"></div>
                 </div>
 
-                <!-- 象限 1: 高紧急 + 高难度 (优先处理) -->
-                <div class="matrix-cell high-urgency-high-difficulty">
-                    <div class="tasks-container" id="tasks-1"></div>
+                <!-- 活动 -->
+                <div class="category-cell cat-activity">
+                    <div class="category-title cat-activity-title">🎯 活动</div>
+                    <div class="tasks-container" id="tasks-activity"></div>
                 </div>
 
-                <!-- 象限 2: 低紧急 + 高难度 (提升自我) -->
-                <div class="matrix-cell low-urgency-high-difficulty">
-                    <div class="tasks-container" id="tasks-2"></div>
-                </div>
-
-                <!-- 象限 3: 高紧急 + 低难度 (立即处理) -->
-                <div class="matrix-cell high-urgency-low-difficulty">
-                    <div class="tasks-container" id="tasks-3"></div>
-                </div>
-
-                <!-- 象限 4: 低紧急 + 低难度 (适度娱乐) -->
-                <div class="matrix-cell low-urgency-low-difficulty">
-                    <div class="tasks-container" id="tasks-4"></div>
+                <!-- 课外 -->
+                <div class="category-cell cat-extracurricular">
+                    <div class="category-title cat-extracurricular-title">🌟 课外</div>
+                    <div class="tasks-container" id="tasks-extracurricular"></div>
                 </div>
             </div>
 
@@ -75,10 +64,13 @@
                 <input type="hidden" id="taskId">
 
                 <div class="form-group">
-                    <label for="type">任务类型</label>
-                    <select id="type" onchange="onTypeChange()">
-                        <option value="quadrant">四象限矩阵</option>
-                        <option value="general">General（无需分类）</option>
+                    <label for="type">任务类型 *</label>
+                    <select id="type">
+                        <option value="planning">📝 策划</option>
+                        <option value="homework">📚 作业</option>
+                        <option value="activity">🎯 活动</option>
+                        <option value="extracurricular">🌟 课外</option>
+                        <option value="general">📋 General（无需分类）</option>
                     </select>
                 </div>
 
@@ -92,34 +84,9 @@
                     <textarea id="description" placeholder="输入任务描述（可选）"></textarea>
                 </div>
 
-                <div class="form-row" id="quadrantFields">
-                    <div class="form-group">
-                        <label for="urgency">紧急度 *</label>
-                        <select id="urgency" required>
-                            <option value="low">低紧急</option>
-                            <option value="high">高紧急</option>
-                        </select>
-                    </div>
-
-                    <div class="form-group">
-                        <label for="difficulty">难度 *</label>
-                        <select id="difficulty" required>
-                            <option value="low">低难度</option>
-                            <option value="high">高难度</option>
-                        </select>
-                    </div>
-                </div>
-
-                <div class="form-row">
-                    <div class="form-group">
-                        <label for="dueDate">开始时间</label>
-                        <input type="datetime-local" id="dueDate">
-                    </div>
-
-                    <div class="form-group">
-                        <label for="dueEndDate">结束时间</label>
-                        <input type="datetime-local" id="dueEndDate">
-                    </div>
+                <div class="form-group">
+                    <label for="dueEndDate">截止时间</label>
+                    <input type="datetime-local" id="dueEndDate">
                 </div>
 
                 <div class="modal-buttons">

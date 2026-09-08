@@ -70,10 +70,11 @@ body {
     overflow: hidden;
 }
 
+/* 四宫格：2x2 grid */
 .matrix {
     display: grid;
-    grid-template-columns: 150px 1fr 1fr;
-    grid-template-rows: 80px 1fr 1fr;
+    grid-template-columns: 1fr 1fr;
+    grid-template-rows: 1fr 1fr;
     gap: 15px;
     flex: 2;
     min-height: 0;
@@ -98,119 +99,71 @@ body {
     border-bottom: 1px solid #84fab0;
 }
 
-.matrix-cell {
+/* 每个分类格的通用样式 */
+.category-cell {
     border: 2px solid #e0e0e0;
     border-radius: 10px;
     padding: 15px;
-    position: relative;
     overflow-y: auto;
     background: #f9f9f9;
     transition: background-color 0.3s;
 }
 
-.matrix-cell:hover {
+.category-cell:hover {
     background-color: #f0f0f0;
 }
 
-.top-left {
-    grid-column: 1;
-    grid-row: 1;
-    border: none;
-    background: white;
-}
-
-.urgency-header {
-    grid-column: 2 / 4;
-    grid-row: 1;
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 15px;
-}
-
-.urgency-label {
-    display: flex;
-    align-items: center;
-    justify-content: center;
+.category-title {
+    font-size: 16px;
     font-weight: bold;
-    font-size: 14px;
-    color: white;
-    border-radius: 10px;
-}
-
-.urgency-low {
-    background: linear-gradient(135deg, #84fab0 0%, #8fd3f4 100%);
-}
-
-.urgency-high {
-    background: linear-gradient(135deg, #fa709a 0%, #fee140 100%);
-}
-
-.difficulty-header {
-    grid-column: 1;
-    grid-row: 2 / 4;
-    display: grid;
-    grid-template-rows: 1fr 1fr;
-    gap: 15px;
-}
-
-.difficulty-label {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    font-weight: bold;
-    font-size: 14px;
-    color: white;
-    border-radius: 10px;
-}
-
-
-.difficulty-low {
-    background: linear-gradient(135deg, #84fab0 0%, #8fd3f4 100%);
-}
-
-.difficulty-high {
-    background: linear-gradient(135deg, #fa709a 0%, #fee140 100%);
-}
-
-/* 四个格子统一穿浅绿衣服（新加的） */
-.high-urgency-high-difficulty,
-.low-urgency-high-difficulty,
-.high-urgency-low-difficulty,
-.low-urgency-low-difficulty {
-    background: linear-gradient(135deg, rgba(132, 250, 176, 0.12) 0%, rgba(143, 211, 244, 0.12) 100%);
-    border-color: #84fab0;
-}
-
-/* 四个格子各住各的地址（原有的，删掉颜色行后剩下的） */
-.high-urgency-high-difficulty {
-    grid-column: 2;
-    grid-row: 2;
-}
-
-.low-urgency-high-difficulty {
-    grid-column: 3;
-    grid-row: 2;
-}
-
-.high-urgency-low-difficulty {
-    grid-column: 2;
-    grid-row: 3;
-}
-
-.low-urgency-low-difficulty {
-    grid-column: 3;
-    grid-row: 3;
-}
-
-
-.quadrant-title {
-    font-size: 12px;
-    font-weight: bold;
-    color: #888;
     margin-bottom: 10px;
     padding-bottom: 8px;
-    border-bottom: 1px solid #ddd;
+    border-bottom: 2px solid;
 }
+
+/* 四种分类的色彩 */
+.cat-planning {
+    border-color: #667eea;
+    background: linear-gradient(135deg, rgba(102, 126, 234, 0.08) 0%, rgba(118, 75, 162, 0.08) 100%);
+}
+.cat-planning-title {
+    color: #667eea;
+    border-bottom-color: #667eea;
+}
+
+.cat-homework {
+    border-color: #764ba2;
+    background: linear-gradient(135deg, rgba(118, 75, 162, 0.08) 0%, rgba(102, 126, 234, 0.08) 100%);
+}
+.cat-homework-title {
+    color: #764ba2;
+    border-bottom-color: #764ba2;
+}
+
+.cat-activity {
+    border-color: #fa709a;
+    background: linear-gradient(135deg, rgba(250, 112, 154, 0.08) 0%, rgba(254, 225, 64, 0.08) 100%);
+}
+.cat-activity-title {
+    color: #fa709a;
+    border-bottom-color: #fa709a;
+}
+
+.cat-extracurricular {
+    border-color: #84fab0;
+    background: linear-gradient(135deg, rgba(132, 250, 176, 0.12) 0%, rgba(143, 211, 244, 0.12) 100%);
+}
+.cat-extracurricular-title {
+    color: #0F6E56;
+    border-bottom-color: #84fab0;
+}
+
+/* 任务卡片左边框按分类着色 */
+.task-card.cat-planning { border-left-color: #667eea; }
+.task-card.cat-homework { border-left-color: #764ba2; }
+.task-card.cat-activity { border-left-color: #fa709a; }
+.task-card.cat-extracurricular { border-left-color: #84fab0; }
+.task-card.cat-general { border-left-color: #84fab0; }
 
 .tasks-container {
     display: flex;
@@ -443,7 +396,8 @@ body {
 /* Responsive */
 @media (max-width: 768px) {
     .matrix {
-        grid-template-columns: 100px 1fr 1fr;
+        grid-template-columns: 1fr 1fr;
+        gap: 10px;
     }
 
     .matrix-container {
@@ -471,13 +425,14 @@ body {
 
 @media (max-width: 480px) {
     .matrix {
-        grid-template-columns: 80px 1fr 1fr;
+        grid-template-columns: 1fr;
+        grid-template-rows: repeat(4, 1fr);
         gap: 10px;
     }
 
     .matrix-container {
         padding: 15px;
-        height: 500px;
+        height: 800px;
     }
 
     .header {
@@ -485,8 +440,8 @@ body {
         gap: 15px;
     }
 
-    .quadrant-title {
-        font-size: 10px;
+    .category-title {
+        font-size: 14px;
     }
 
     .task-title {
@@ -496,12 +451,13 @@ body {
     .task-description {
         font-size: 11px;
     }
-    .matrix-cell::-webkit-scrollbar {
+
+    .category-cell::-webkit-scrollbar {
         width: 6px;
     }
-    .matrix-cell::-webkit-scrollbar-thumb {
+
+    .category-cell::-webkit-scrollbar-thumb {
         background: #c0c0c0;
         border-radius: 3px;
     }
-
 }
