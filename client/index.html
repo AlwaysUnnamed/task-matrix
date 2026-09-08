@@ -12,6 +12,7 @@
             <h1>📊 任务矩阵</h1>
             <div style="display: flex; gap: 15px; align-items: center;">
                 <span id="currentUser" style="font-weight: bold; color: #666;"></span>
+                <button class="btn btn-secondary" id="trashBtn">🗑️ 最近删除</button>
                 <button class="btn btn-secondary" id="logoutBtn">退出登录</button>
                 <button class="btn btn-secondary" id="exportCalendarBtn">📅 导出日历</button>
                 <button class="add-button" onclick="openModal()">+</button>
@@ -107,6 +108,45 @@
                 </div>
             </form>
         </div>
+    </div>
+
+    <!-- 回收站弹窗 -->
+    <div id="trashModal" class="modal">
+        <div class="modal-content trash-content">
+            <div class="modal-header">
+                <h2>🗑️ 最近删除</h2>
+                <div style="display: flex; gap: 10px; align-items: center;">
+                    <button class="btn btn-secondary" id="emptyTrashBtn">清空回收站</button>
+                    <button class="modal-close" id="trashCloseBtn">&times;</button>
+                </div>
+            </div>
+            <div id="trashList" class="trash-list"></div>
+        </div>
+    </div>
+
+    <!-- 细节页（全屏富文本编辑器） -->
+    <div id="detailPage" class="detail-page">
+        <div class="detail-header">
+            <div class="detail-title" id="detailTaskTitle">任务细节</div>
+            <div class="detail-actions">
+                <button class="btn btn-primary" id="detailSaveBtn">保存</button>
+                <button class="btn btn-secondary" id="detailSaveExitBtn">保存并退出</button>
+            </div>
+        </div>
+        <div class="detail-toolbar">
+            <button type="button" class="tb-btn" data-cmd="bold" title="加粗"><b>B</b></button>
+            <button type="button" class="tb-btn" data-cmd="italic" title="斜体"><i>I</i></button>
+            <button type="button" class="tb-btn" data-cmd="underline" title="下划线"><u>U</u></button>
+            <span class="tb-sep"></span>
+            <button type="button" class="tb-btn" data-cmd="insertUnorderedList" title="无序列表">• 列表</button>
+            <button type="button" class="tb-btn" data-cmd="insertOrderedList" title="有序列表">1. 列表</button>
+            <span class="tb-sep"></span>
+            <button type="button" class="tb-btn" data-cmd="formatBlock" data-value="h2" title="标题">标题</button>
+            <button type="button" class="tb-btn" data-cmd="formatBlock" data-value="p" title="正文">正文</button>
+            <span class="tb-sep"></span>
+            <button type="button" class="tb-btn" data-cmd="createLink" title="链接">🔗 链接</button>
+        </div>
+        <div id="detailEditor" class="detail-editor" contenteditable="true"></div>
     </div>
 
     <script src="js/app.js"></script>

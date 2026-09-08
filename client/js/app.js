@@ -5,6 +5,9 @@ let tasks = [];
 let token = localStorage.getItem('token');
 let currentUser = localStorage.getItem('username');
 
+// 当前正在编辑"细节"的任务 id（细节页用）
+let currentDetailTaskId = null;
+
 // 分类 → DOM 容器 id 映射
 const CATEGORY_CONTAINERS = {
     planning: 'tasks-planning',
@@ -73,6 +76,34 @@ function setupEventListeners() {
         location.reload();
     });
     document.getElementById('exportCalendarBtn').addEventListener('click', exportToCalendar);
+
+    // 回收站
+    document.getElementById('trashBtn').addEventListener('click', openTrash);
+    document.getElementById('trashCloseBtn').addEventListener('click', closeTrash);
+    document.getElementById('emptyTrashBtn').addEventListener('click', emptyTrash);
+    document.getElementById('trashModal').addEventListener('click', (e) => {
+        if (e.target.id === 'trashModal') closeTrash();
+    });
+
+    // 细节页
+    document.getElementById('detailSaveBtn').addEventListener('click', () => saveDetail(false));
+    document.getElementById('detailSaveExitBtn').addEventListener('click', () => saveDetail(true));
+
+    // 富文本工具栏
+    document.querySelectorAll('.detail-toolbar .tb-btn').forEach(btn => {
+        btn.addEventListener('mousedown', (e) => e.preventDefault()); // 防止抢编辑器焦点
+        btn.addEventListener('click', () => {
+            const cmd = btn.dataset.cmd;
+            if (cmd === 'createLink') {
+                const url = prompt('请输入链接地址：', 'https://');
+                if (url) document.execCommand('createLink', false, url);
+            } else if (cmd === 'formatBlock') {
+                document.execCommand('formatBlock', false, btn.dataset.value);
+            } else {
+                document.execCommand(cmd, false, null);
+            }
+        });
+    });
 
     // 拖放目标只需绑一次（DOM 是静态的）
     setupDropTargets();
@@ -194,17 +225,20 @@ function createTaskCard(task) {
         <div class="task-title">${task.title}</div>
         ${formatTaskDateTime(task)}
         ${task.description ? `<div class="task-description">${task.description}</div>` : ''}
+        ${task.detail ? `<div class="task-detail-hint">📄 有细节</div>` : ''}
         <div class="task-actions">
             <button class="task-btn complete" onclick="toggleComplete('${task._id}', ${!task.completed})">
                 ${task.completed ? '↩️ 撤销' : '✓ 完成'}
             </button>
+            <button class="task-btn edit" onclick="editTask('${task._id}')">✏️ 修改</button>
+            <button class="task-btn detail" onclick="openDetail('${task._id}')">📄 细节</button>
             <button class="task-btn delete" onclick="deleteTask('${task._id}')">🗑️ 删除</button>
         </div>
     `;
     return card;
 }
 
-// 打开模态框
+// 打开模态框（新建）
 function openModal() {
     document.getElementById('taskModal').classList.add('show');
     document.getElementById('taskForm').reset();
@@ -213,9 +247,153 @@ function openModal() {
     document.getElementById('dueEndDate').value = '';
 }
 
+// 打开模态框（编辑：预填现有内容）
+function editTask(taskId) {
+    const task = tasks.find(t => t._id === taskId);
+    if (!task) return;
+    document.getElementById('taskModal').classList.add('show');
+    document.getElementById('taskForm').reset();
+    document.getElementById('taskId').value = taskId;
+    document.querySelector('.modal-header h2').textContent = '修改任务';
+    document.getElementById('title').value = task.title || '';
+    document.getElementById('description').value = task.description || '';
+    // dueEndDate 转回 datetime-local 需要的本地格式 YYYY-MM-DDTHH:mm
+    document.getElementById('dueEndDate').value = task.dueEndDate ? toLocalInputValue(task.dueEndDate) : '';
+}
+
+// Date 对象 → datetime-local 输入框要的 "YYYY-MM-DDTHH:mm" 本地字符串
+function toLocalInputValue(dateStr) {
+    const d = new Date(dateStr);
+    const pad = n => String(n).padStart(2, '0');
+    return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+}
+
 // 关闭模态框
 function closeModal() {
     document.getElementById('taskModal').classList.remove('show');
+}
+
+// ===== 细节页 =====
+
+// 打开细节页（全屏富文本编辑器）
+function openDetail(taskId) {
+    const task = tasks.find(t => t._id === taskId);
+    if (!task) return;
+    currentDetailTaskId = taskId;
+    document.getElementById('detailTaskTitle').textContent = task.title || '任务细节';
+    document.getElementById('detailEditor').innerHTML = task.detail || '';
+    document.getElementById('detailPage').classList.add('show');
+}
+
+// 关闭细节页
+function closeDetail() {
+    document.getElementById('detailPage').classList.remove('show');
+    currentDetailTaskId = null;
+}
+
+// 保存细节（saveExit=true 时保存后退出）
+async function saveDetail(saveExit) {
+    if (!currentDetailTaskId) return;
+    const detail = document.getElementById('detailEditor').innerHTML;
+    try {
+        const response = await apiFetch(`${API_URL}/tasks/${currentDetailTaskId}`, {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ detail })
+        });
+        if (!response.ok) {
+            alert('保存失败，请重试');
+            return;
+        }
+        if (saveExit) {
+            closeDetail();
+        }
+        loadTasks();
+    } catch (error) {
+        console.error('保存细节失败:', error);
+        alert('保存失败，请重试');
+    }
+}
+
+// ===== 回收站 =====
+
+// 打开回收站
+async function openTrash() {
+    document.getElementById('trashModal').classList.add('show');
+    await loadTrash();
+}
+
+// 关闭回收站
+function closeTrash() {
+    document.getElementById('trashModal').classList.remove('show');
+}
+
+// 加载回收站列表
+async function loadTrash() {
+    const list = document.getElementById('trashList');
+    list.innerHTML = '<div class="trash-empty">加载中…</div>';
+    try {
+        const response = await apiFetch(`${API_URL}/tasks/trash`);
+        const items = await response.json();
+        if (!items.length) {
+            list.innerHTML = '<div class="trash-empty">回收站是空的</div>';
+            return;
+        }
+        list.innerHTML = '';
+        items.forEach(task => {
+            const row = document.createElement('div');
+            row.className = 'trash-item';
+            row.innerHTML = `
+                <div class="trash-item-info">
+                    <div class="trash-item-title">${task.title}</div>
+                    <div class="trash-item-date">删除于 ${new Date(task.deletedAt).toLocaleString('zh-CN')}</div>
+                </div>
+                <div class="trash-item-actions">
+                    <button class="btn btn-secondary btn-sm" onclick="restoreTask('${task._id}')">↩️ 恢复</button>
+                </div>
+            `;
+            list.appendChild(row);
+        });
+    } catch (error) {
+        console.error('加载回收站失败:', error);
+        list.innerHTML = '<div class="trash-empty">加载失败</div>';
+    }
+}
+
+// 恢复任务（清除 deletedAt，回原分类格）
+async function restoreTask(taskId) {
+    try {
+        const response = await apiFetch(`${API_URL}/tasks/${taskId}/restore`, {
+            method: 'POST'
+        });
+        if (response.ok) {
+            await loadTrash();
+            await loadTasks();
+        } else {
+            alert('恢复失败，请重试');
+        }
+    } catch (error) {
+        console.error('恢复失败:', error);
+        alert('恢复失败，请重试');
+    }
+}
+
+// 清空回收站（真删所有已删除任务）
+async function emptyTrash() {
+    if (!confirm('确定要清空回收站吗？清空后无法恢复。')) return;
+    try {
+        const response = await apiFetch(`${API_URL}/tasks/trash`, {
+            method: 'DELETE'
+        });
+        if (response.ok) {
+            await loadTrash();
+        } else {
+            alert('清空失败，请重试');
+        }
+    } catch (error) {
+        console.error('清空失败:', error);
+        alert('清空失败，请重试');
+    }
 }
 
 // 登录 / 注册
@@ -311,17 +489,15 @@ async function toggleComplete(taskId, completed) {
     }
 }
 
-// 删除任务
+// 删除任务（软删除，进回收站；不弹确认框）
 async function deleteTask(taskId) {
-    if (confirm('确定要删除这个任务吗？')) {
-        try {
-            await apiFetch(`${API_URL}/tasks/${taskId}`, {
-                method: 'DELETE'
-            });
-            loadTasks();
-        } catch (error) {
-            console.error('错误:', error);
-        }
+    try {
+        await apiFetch(`${API_URL}/tasks/${taskId}`, {
+            method: 'DELETE'
+        });
+        loadTasks();
+    } catch (error) {
+        console.error('错误:', error);
     }
 }
 
