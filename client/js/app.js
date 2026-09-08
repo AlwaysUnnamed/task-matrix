@@ -13,6 +13,15 @@ const CATEGORY_CONTAINERS = {
     extracurricular: 'tasks-extracurricular'
 };
 
+// 拖放目标：CSS 选择器 → 对应 type
+const DROP_TARGETS = [
+    { selector: '.cat-planning', type: 'planning' },
+    { selector: '.cat-homework', type: 'homework' },
+    { selector: '.cat-activity', type: 'activity' },
+    { selector: '.cat-extracurricular', type: 'extracurricular' },
+    { selector: '.general-area', type: 'general' }
+];
+
 // All requests carry a token
 function apiFetch(url, options = {}) {
     options.headers = {
@@ -64,6 +73,59 @@ function setupEventListeners() {
         location.reload();
     });
     document.getElementById('exportCalendarBtn').addEventListener('click', exportToCalendar);
+
+    // 拖放目标只需绑一次（DOM 是静态的）
+    setupDropTargets();
+}
+
+// 给 4 个分类格 + general 区绑拖放事件（页面初始化时调一次）
+function setupDropTargets() {
+    DROP_TARGETS.forEach(({ selector, type }) => {
+        const el = document.querySelector(selector);
+        if (!el) return;
+
+        el.addEventListener('dragover', (e) => {
+            e.preventDefault();             // 允许 drop
+            e.dataTransfer.dropEffect = 'move';
+            el.classList.add('drag-over');
+        });
+
+        el.addEventListener('dragleave', (e) => {
+            // dragleave 在进入子元素时也会触发，要判断 relatedTarget 是否还在 el 内
+            if (!el.contains(e.relatedTarget)) {
+                el.classList.remove('drag-over');
+            }
+        });
+
+        el.addEventListener('drop', async (e) => {
+            e.preventDefault();
+            el.classList.remove('drag-over');
+            const taskId = e.dataTransfer.getData('text/plain');
+            if (!taskId) return;
+            const task = tasks.find(t => t._id === taskId);
+            if (!task || task.type === type) return;   // 原地放下 = no-op
+            await moveTask(taskId, type);
+        });
+    });
+}
+
+// 移动任务到新分类（拖放时调用）
+async function moveTask(taskId, newType) {
+    try {
+        const response = await apiFetch(`${API_URL}/tasks/${taskId}`, {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ type: newType })
+        });
+        if (response.ok) {
+            await loadTasks();
+        } else {
+            alert('移动失败，请重试');
+        }
+    } catch (error) {
+        console.error('移动任务失败:', error);
+        alert('移动失败，请重试');
+    }
 }
 
 // 加载所有任务
@@ -110,10 +172,24 @@ function renderMatrix() {
 }
 
 
-// 创建任务卡片
+// 创建任务卡片（含拖动手势）
 function createTaskCard(task) {
     const card = document.createElement('div');
     card.className = `task-card cat-${task.type} ${task.completed ? 'completed' : ''}`;
+    card.draggable = true;
+    card.dataset.taskId = task._id;
+
+    card.addEventListener('dragstart', (e) => {
+        e.dataTransfer.setData('text/plain', task._id);
+        e.dataTransfer.effectAllowed = 'move';
+        // 下一帧再加 class，避免浏览器把"半透明"截图当成拖动预览
+        requestAnimationFrame(() => card.classList.add('dragging'));
+    });
+
+    card.addEventListener('dragend', () => {
+        card.classList.remove('dragging');
+    });
+
     card.innerHTML = `
         <div class="task-title">${task.title}</div>
         ${formatTaskDateTime(task)}
@@ -134,7 +210,6 @@ function openModal() {
     document.getElementById('taskForm').reset();
     document.getElementById('taskId').value = '';
     document.querySelector('.modal-header h2').textContent = '新建任务';
-    document.getElementById('type').value = 'planning';
     document.getElementById('dueEndDate').value = '';
 }
 
@@ -172,14 +247,13 @@ async function handleSubmit(e) {
 
     const title = document.getElementById('title').value;
     const description = document.getElementById('description').value;
-    const type = document.getElementById('type').value;
     const taskId = document.getElementById('taskId').value;
     const dueEndDate = document.getElementById('dueEndDate').value;
 
+    // 新建不传 type（后端默认 general）；编辑时 type 由拖放控制，不在表单改
     const taskData = {
         title,
         description,
-        type,
         dueEndDate: dueEndDate || null
     };
 

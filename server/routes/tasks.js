@@ -21,7 +21,7 @@ router.post('/', async (req, res) => {
         const task = new Task({
             title,
             description,
-            type,
+            type: type || 'general',  // 默认全部进 general，用户拖到格子里再改
             dueEndDate: dueEndDate || null,
             user: req.user.id
         });

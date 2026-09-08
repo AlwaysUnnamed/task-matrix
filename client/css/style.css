@@ -165,6 +165,36 @@ body {
 .task-card.cat-extracurricular { border-left-color: #84fab0; }
 .task-card.cat-general { border-left-color: #84fab0; }
 
+/* 拖动手势 */
+.task-card[draggable="true"] {
+    cursor: grab;
+}
+
+.task-card[draggable="true"]:active {
+    cursor: grabbing;
+}
+
+.task-card.dragging {
+    opacity: 0.4;
+    transform: scale(0.98);
+    box-shadow: 0 8px 20px rgba(0, 0, 0, 0.2);
+}
+
+/* 拖入分类格的视觉反馈 */
+.category-cell.drag-over {
+    background-color: rgba(102, 126, 234, 0.15) !important;
+    border-color: #667eea !important;
+    border-style: dashed;
+    border-width: 3px;
+}
+
+.general-area.drag-over {
+    background-color: rgba(132, 250, 176, 0.18) !important;
+    border-color: #84fab0 !important;
+    border-style: dashed;
+    border-width: 3px;
+}
+
 .tasks-container {
     display: flex;
     flex-direction: column;
