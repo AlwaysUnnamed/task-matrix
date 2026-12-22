@@ -3,6 +3,7 @@ const API_URL = 'https://task-matrix-api-306426-11-1479099197.sh.run.tcloudbase.
 // 任务数据
 let tasks = [];
 let taskLoadVersion = 0;
+let phoneCategory = 'general';
 let token = localStorage.getItem('token');
 let currentUser = localStorage.getItem('username');
 
@@ -14,7 +15,8 @@ const CATEGORY_CONTAINERS = {
     planning: 'tasks-planning',
     homework: 'tasks-homework',
     activity: 'tasks-activity',
-    extracurricular: 'tasks-extracurricular'
+    extracurricular: 'tasks-extracurricular',
+    general: 'general-tasks'
 };
 
 // 拖放目标：CSS 选择器 → 对应 type
@@ -56,33 +58,37 @@ if ('serviceWorker' in navigator) {
 }
 
 function setupAppInstallation() {
-    const button = document.getElementById('installAppBtn');
+    const buttons = document.querySelectorAll('[data-install-app]');
     let installPrompt;
 
     window.addEventListener('beforeinstallprompt', event => {
         event.preventDefault();
         installPrompt = event;
-        button.hidden = false;
+        buttons.forEach(button => { button.hidden = false; });
     });
 
-    button.addEventListener('click', async () => {
-        const promptEvent = installPrompt;
-        installPrompt = null;
-        button.hidden = true;
-        try {
-            await promptEvent?.prompt();
-        } catch (error) {
-            console.warn('无法打开安装提示:', error);
-        }
+    buttons.forEach(button => {
+        button.addEventListener('click', async () => {
+            const promptEvent = installPrompt;
+            installPrompt = null;
+            buttons.forEach(item => { item.hidden = true; });
+            try {
+                await promptEvent?.prompt();
+            } catch (error) {
+                console.warn('无法打开安装提示:', error);
+            }
+        });
     });
 
     window.addEventListener('appinstalled', () => {
         installPrompt = null;
-        button.hidden = true;
+        buttons.forEach(button => { button.hidden = true; });
     });
 }
 
 function enterApp() {
+    document.getElementById('phoneTasks').hidden = true;
+    selectPhoneCategory('general');
     document.getElementById('loginModal').classList.remove('show');
     document.getElementById('currentUser').textContent = currentUser;
     loadTasks();
@@ -90,7 +96,7 @@ function enterApp() {
 
 // 设置事件监听
 function setupEventListeners() {
-    document.querySelector('.add-button').addEventListener('click', openModal);
+    document.querySelector('.add-button').addEventListener('click', () => openModal());
     document.querySelector('#taskModal .modal-close').addEventListener('click', closeModal);
     document.getElementById('cancelTaskBtn').addEventListener('click', closeModal);
     document.querySelector('#taskForm').addEventListener('submit', handleSubmit);
@@ -145,6 +151,55 @@ function setupEventListeners() {
 
     // 拖放目标只需绑一次（DOM 是静态的）
     setupDropTargets();
+    setupPhoneControls();
+}
+
+function setupPhoneControls() {
+    document.querySelectorAll('#phoneCategories button').forEach(button => {
+        button.addEventListener('click', () => selectPhoneCategory(button.dataset.category));
+    });
+    document.getElementById('phoneAddTask').addEventListener('click', () => openModal(phoneCategory));
+
+    const menu = document.getElementById('phoneMenu');
+    menu.querySelectorAll('button').forEach(button => {
+        button.addEventListener('click', () => {
+            menu.open = false;
+            const action = button.dataset.action;
+            if (action) document.getElementById(action).click();
+        });
+    });
+    document.addEventListener('click', event => {
+        if (menu.open && !menu.contains(event.target)) menu.open = false;
+    });
+    menu.addEventListener('keydown', event => {
+        if (event.key === 'Escape' && menu.open) {
+            menu.open = false;
+            menu.querySelector('summary').focus();
+        }
+    });
+
+    const taskIdInput = document.getElementById('taskId');
+    document.getElementById('phoneTaskDetailBtn').addEventListener('click', () => {
+        openDetail(taskIdInput.value);
+    });
+    const deleteButton = document.getElementById('phoneTaskDeleteBtn');
+    deleteButton.addEventListener('click', async () => {
+        const taskId = taskIdInput.value;
+        deleteButton.disabled = true;
+        try {
+            if (await deleteTask(taskId) && taskIdInput.value === taskId) closeModal();
+        } finally {
+            deleteButton.disabled = false;
+        }
+    });
+}
+
+function selectPhoneCategory(category) {
+    phoneCategory = category;
+    document.querySelectorAll('#phoneCategories button').forEach(button => {
+        button.setAttribute('aria-pressed', String(button.dataset.category === category));
+    });
+    if (!document.getElementById('phoneTasks').hidden) renderPhoneTasks();
 }
 
 // 给 4 个分类格 + general 区绑拖放事件（页面初始化时调一次）
@@ -231,31 +286,71 @@ async function loadTasks() {
 }
 
 
-// 渲染：4 个分类格 + General 列表
+function taskCategory(task) {
+    return Object.hasOwn(CATEGORY_CONTAINERS, task.type) ? task.type : 'general';
+}
+
+function compareTasks(a, b) {
+    if (!!a.completed !== !!b.completed) return a.completed ? 1 : -1;
+    if (a.dueEndDate && b.dueEndDate) return new Date(a.dueEndDate) - new Date(b.dueEndDate);
+    if (a.dueEndDate) return -1;
+    if (b.dueEndDate) return 1;
+    return 0;
+}
+
+// 渲染桌面和平板看板，以及手机当前分类。
 function renderMatrix() {
     // 清空所有分类格
     Object.values(CATEGORY_CONTAINERS).forEach(id => {
         const el = document.getElementById(id);
         if (el) el.innerHTML = '';
     });
-    const generalContainer = document.getElementById('general-tasks');
-    if (generalContainer) generalContainer.innerHTML = '';
-
-    // 排序：未完成在前，已完成沉底；组内再按截止日期
-    const sortFn = (a, b) => {
-        if (!!a.completed !== !!b.completed) return a.completed ? 1 : -1;
-        if (a.dueEndDate && b.dueEndDate) return new Date(a.dueEndDate) - new Date(b.dueEndDate);
-        if (a.dueEndDate) return -1;
-        if (b.dueEndDate) return 1;
-        return 0;
-    };
-
-    tasks.slice().sort(sortFn).forEach(task => {
-        // 未知 type 一律归 general（防御性兜底，正常不会出现）
-        const containerId = CATEGORY_CONTAINERS[task.type] || 'general-tasks';
+    tasks.slice().sort(compareTasks).forEach(task => {
+        const containerId = CATEGORY_CONTAINERS[taskCategory(task)];
         const container = document.getElementById(containerId);
         if (container) container.appendChild(createTaskCard(task));
     });
+    renderPhoneTasks();
+}
+
+function renderPhoneTasks() {
+    const pending = document.createDocumentFragment();
+    const completed = document.createDocumentFragment();
+    const categoryTasks = tasks.filter(task => taskCategory(task) === phoneCategory).sort(compareTasks);
+
+    for (const task of categoryTasks) {
+        const group = task.completed ? completed : pending;
+        group.appendChild(createPhoneTaskRow(task));
+    }
+
+    document.getElementById('phonePendingEmpty').hidden = pending.childElementCount > 0;
+    document.getElementById('phoneCompletedGroup').hidden = completed.childElementCount === 0;
+    document.getElementById('phonePendingTasks').replaceChildren(pending);
+    document.getElementById('phoneCompletedTasks').replaceChildren(completed);
+    document.getElementById('phoneTasks').hidden = false;
+}
+
+function createPhoneTaskRow(task) {
+    const template = document.getElementById('phoneTaskTemplate');
+    const row = template.content.firstElementChild.cloneNode(true);
+    const check = row.querySelector('.phone-check');
+    check.setAttribute('aria-label', `完成任务：${task.title}`);
+    check.setAttribute('aria-pressed', String(!!task.completed));
+    check.addEventListener('click', async () => {
+        check.disabled = true;
+        try {
+            await toggleComplete(task._id, !task.completed);
+        } finally {
+            check.disabled = false;
+        }
+    });
+
+    row.querySelector('.phone-task-title').textContent = task.title;
+    const date = row.querySelector('.phone-task-date');
+    date.textContent = taskDeadlineLabel(task, true);
+    date.hidden = !date.textContent;
+    row.querySelector('.phone-task-open').addEventListener('click', () => editTask(task._id));
+    return row;
 }
 
 
@@ -295,10 +390,13 @@ function createTaskCard(task) {
 }
 
 // 打开模态框（新建）
-function openModal() {
+function openModal(category = 'general') {
     document.getElementById('taskModal').classList.add('show');
-    document.getElementById('taskForm').reset();
+    const form = document.getElementById('taskForm');
+    form.reset();
+    form.dataset.createCategory = category;
     document.getElementById('taskTypeField').hidden = true;
+    document.getElementById('phoneTaskOptions').hidden = true;
     document.getElementById('taskId').value = '';
     document.querySelector('.modal-header h2').textContent = '新建任务';
     document.getElementById('dueEndDate').value = '';
@@ -315,10 +413,10 @@ function editTask(taskId) {
     document.getElementById('title').value = task.title || '';
     document.getElementById('description').value = task.description || '';
     const taskType = document.getElementById('taskType');
-    taskType.value = task.type;
-    if (!taskType.value) taskType.value = 'general';
+    taskType.value = taskCategory(task);
     taskType.dataset.initialValue = taskType.value;
     document.getElementById('taskTypeField').hidden = false;
+    document.getElementById('phoneTaskOptions').hidden = false;
     // dueEndDate 转回 datetime-local 需要的本地格式 YYYY-MM-DDTHH:mm
     document.getElementById('dueEndDate').value = task.dueEndDate ? toLocalInputValue(task.dueEndDate) : '';
 }
@@ -490,7 +588,7 @@ async function handleSubmit(e) {
     const taskId = document.getElementById('taskId').value;
     const dueEndDate = document.getElementById('dueEndDate').value;
 
-    // 新建沿用后端的通用分类，编辑时仅提交主动更改的分类。
+    // 手机在当前分类新建。编辑时仅提交主动更改的分类。
     // datetime-local 的 value 是"本地时间、无时区"（如 2026-09-08T15:00）。
     // 直接发给后端会被 JS 当成 UTC 解析，导致显示晚 8 小时。
     // 这里用 new Date(值).toISOString() 转成"带时区、正确的 UTC 时刻"，后端存对后返回再转回本地 = 原样。
@@ -514,7 +612,9 @@ async function handleSubmit(e) {
                 body: JSON.stringify(taskData)
             });
         } else {
-            // 创建新任务
+            const category = document.getElementById('taskForm').dataset.createCategory;
+            if (category && category !== 'general') taskData.type = category;
+
             response = await apiFetch(`${API_URL}/tasks`, {
                 method: 'POST',
                 headers: {
@@ -540,28 +640,34 @@ async function handleSubmit(e) {
 // 切换完成状态
 async function toggleComplete(taskId, completed) {
     try {
-        await apiFetch(`${API_URL}/tasks/${taskId}`, {
+        const response = await apiFetch(`${API_URL}/tasks/${taskId}`, {
             method: 'PUT',
             headers: {
                 'Content-Type': 'application/json'
             },
             body: JSON.stringify({ completed })
         });
-        loadTasks();
+        if (!response.ok) throw new Error(`任务接口返回 HTTP ${response.status}`);
+        await loadTasks();
     } catch (error) {
-        console.error('错误:', error);
+        console.error('更新完成状态失败:', error);
+        alert('更新失败，请重试');
     }
 }
 
 // 删除任务（软删除，进回收站；不弹确认框）
 async function deleteTask(taskId) {
     try {
-        await apiFetch(`${API_URL}/tasks/${taskId}`, {
+        const response = await apiFetch(`${API_URL}/tasks/${taskId}`, {
             method: 'DELETE'
         });
+        if (!response.ok) throw new Error(`任务接口返回 HTTP ${response.status}`);
         loadTasks();
+        return true;
     } catch (error) {
-        console.error('错误:', error);
+        console.error('删除任务失败:', error);
+        alert('删除失败，请重试');
+        return false;
     }
 }
 
@@ -672,13 +778,25 @@ function downloadICS(content, filename) {
 
 // 卡片日期显示：仅截止时间；区分全天 / 定时
 function formatTaskDateTime(task) {
+    const label = taskDeadlineLabel(task);
+    return label ? `<div class="task-description">⏰ 截止：${label}</div>` : '';
+}
+
+function taskDeadlineLabel(task, short = false) {
     if (!task.dueEndDate) return '';
     const end = new Date(task.dueEndDate);
+    if (Number.isNaN(end.getTime())) return '';
+
     const hasTime = (end.getHours() !== 0 || end.getMinutes() !== 0 || end.getSeconds() !== 0);
-    const date = end.toLocaleDateString('zh-CN');
-    if (!hasTime) {
-        return `<div class="task-description">⏰ 截止：${date}（全天）</div>`;
+    let date = end.toLocaleDateString('zh-CN');
+    if (short) {
+        const today = new Date();
+        const day = end.toDateString();
+        if (day === today.toDateString()) date = '今天';
+        else if (day === addOneDay(today).toDateString()) date = '明天';
     }
+    if (!hasTime) return short ? date : `${date}（全天）`;
+
     const time = end.toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit' });
-    return `<div class="task-description">⏰ 截止：${date} ${time}</div>`;
+    return `${date} ${time}`;
 }

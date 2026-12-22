@@ -3,12 +3,13 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="theme-color" content="#f0d3af" media="(max-width: 600px), (max-height: 500px) and (orientation: landscape) and (any-pointer: coarse)">
     <meta name="theme-color" content="#667eea">
     <title>任务矩阵笔记本</title>
     <link rel="manifest" href="manifest.webmanifest">
     <link rel="icon" href="icons/task-matrix-192.png" type="image/png">
     <link rel="apple-touch-icon" href="icons/task-matrix-192.png">
-    <link rel="stylesheet" href="css/style.css?v=3">
+    <link rel="stylesheet" href="css/style.css?v=4">
 </head>
 <body>
     <div class="container">
@@ -19,16 +20,50 @@
                 <button class="btn btn-secondary" id="trashBtn">🗑️ 最近删除</button>
                 <button class="btn btn-secondary" id="logoutBtn">退出登录</button>
                 <button class="btn btn-secondary" id="exportCalendarBtn">📅 导出日历</button>
-                <button class="btn btn-secondary" id="installAppBtn" type="button" hidden>安装应用</button>
+                <button class="btn btn-secondary" id="installAppBtn" type="button" data-install-app hidden>安装应用</button>
                 <button class="add-button" type="button" aria-label="新建任务">+</button>
             </div>
         </div>
+
+        <header class="phone-header">
+            <div class="phone-heading">
+                <h1>任务分类</h1>
+                <details class="phone-menu" id="phoneMenu">
+                    <summary aria-label="更多操作"><span aria-hidden="true">•••</span></summary>
+                    <div class="phone-menu-actions">
+                        <button type="button" data-action="trashBtn">最近删除</button>
+                        <button type="button" data-action="exportCalendarBtn">导出日历</button>
+                        <button type="button" data-install-app hidden>安装应用</button>
+                        <button type="button" data-action="logoutBtn">退出登录</button>
+                    </div>
+                </details>
+            </div>
+            <nav class="phone-categories" id="phoneCategories" aria-label="任务分类">
+                <button type="button" data-category="planning" aria-pressed="false">策划</button>
+                <button type="button" data-category="homework" aria-pressed="false">作业</button>
+                <button type="button" data-category="activity" aria-pressed="false">活动</button>
+                <button type="button" data-category="extracurricular" aria-pressed="false">课外</button>
+                <button type="button" data-category="general" aria-pressed="true">通用</button>
+            </nav>
+        </header>
 
         <div class="matrix-container">
             <div class="task-sync" id="taskSync" hidden>
                 <span id="taskSyncStatus" role="status"></span>
                 <button class="btn btn-secondary btn-sm" id="retryTasksBtn" type="button" hidden>重试</button>
             </div>
+            <div class="phone-tasks" id="phoneTasks" hidden>
+                <section class="phone-task-group" aria-labelledby="phonePendingHeading">
+                    <h2 id="phonePendingHeading">待完成</h2>
+                    <div class="phone-task-list" id="phonePendingTasks"></div>
+                    <p class="phone-task-empty" id="phonePendingEmpty" hidden>该分类暂无待完成任务</p>
+                </section>
+                <section class="phone-task-group phone-completed" id="phoneCompletedGroup" aria-labelledby="phoneCompletedHeading" hidden>
+                    <h2 id="phoneCompletedHeading">已完成</h2>
+                    <div class="phone-task-list" id="phoneCompletedTasks"></div>
+                </section>
+            </div>
+            <button class="phone-add" id="phoneAddTask" type="button" aria-label="新建任务">+</button>
             <div class="matrix">
                 <!-- 策划 -->
                 <div class="category-cell cat-planning">
@@ -61,6 +96,19 @@
             </div>
         </div>
     </div>
+
+    <template id="phoneTaskTemplate">
+        <div class="phone-task">
+            <button class="phone-check" type="button" aria-pressed="false"></button>
+            <button class="phone-task-open" type="button">
+                <span class="phone-task-text">
+                    <span class="phone-task-title"></span>
+                    <span class="phone-task-date" hidden></span>
+                </span>
+                <span class="phone-task-chevron" aria-hidden="true">›</span>
+            </button>
+        </div>
+    </template>
 
     <!-- 任务模态框 -->
     <div id="taskModal" class="modal">
@@ -102,6 +150,10 @@
                 <div class="modal-buttons">
                     <button type="button" class="btn btn-secondary" id="cancelTaskBtn">取消</button>
                     <button type="submit" class="btn btn-primary">保存任务</button>
+                </div>
+                <div class="phone-task-options" id="phoneTaskOptions" hidden>
+                    <button type="button" class="btn btn-secondary" id="phoneTaskDetailBtn">富文本细节</button>
+                    <button type="button" class="btn btn-secondary phone-task-delete" id="phoneTaskDeleteBtn">删除任务</button>
                 </div>
             </form>
         </div>
@@ -169,6 +221,6 @@
         <div id="detailEditor" class="detail-editor" contenteditable="true"></div>
     </div>
 
-    <script src="js/app.js?v=2"></script>
+    <script src="js/app.js?v=4"></script>
 </body>
 </html>
