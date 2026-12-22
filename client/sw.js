@@ -1,8 +1,8 @@
 const scope = self.registration.scope;
 const cachePrefix = `task-matrix-shell:${scope}:`;
-const cacheName = `${cachePrefix}v4`;
+const cacheName = `${cachePrefix}v5`;
 const indexUrl = new URL('index.html', scope).href;
-const staticUrls = new Set(['css/style.css?v=4', 'js/app.js?v=4'].map(path => new URL(path, scope).href));
+const staticUrls = new Set(['css/style.css?v=4', 'js/app.js?v=5'].map(path => new URL(path, scope).href));
 
 self.addEventListener('install', event => {
     const shell = [indexUrl, ...staticUrls].map(url => new Request(url, { cache: 'reload' }));
@@ -33,11 +33,20 @@ self.addEventListener('fetch', event => {
             const cache = await caches.open(cacheName);
             await cache.put(indexUrl, copy);
         }).catch(() => {}));
-        event.respondWith(fresh.catch(async error => {
-            const cached = await caches.match(indexUrl, { cacheName });
-            if (cached) return cached;
-            throw error;
-        }));
+        const cachedPage = () => caches.match(indexUrl, { cacheName }).catch(() => undefined);
+        event.respondWith(fresh.then(
+            async response => {
+                if ([502, 503, 504].includes(response.status)) {
+                    return (await cachedPage()) || response;
+                }
+                return response;
+            },
+            async error => {
+                const cached = await cachedPage();
+                if (cached) return cached;
+                throw error;
+            }
+        ));
         return;
     }
 

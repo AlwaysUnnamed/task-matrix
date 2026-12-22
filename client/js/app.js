@@ -252,6 +252,37 @@ async function moveTask(taskId, newType) {
     }
 }
 
+async function fetchTaskList(loadVersion, status) {
+    let lastError;
+
+    // 容器刚唤醒时可能连续返回网关错误。只重试读取请求。
+    for (const delay of [0, 2500, 5000]) {
+        if (loadVersion !== taskLoadVersion) return null;
+        if (delay) {
+            status.textContent = '服务正在启动，稍后自动重试…';
+            await new Promise(resolve => setTimeout(resolve, delay));
+            if (loadVersion !== taskLoadVersion) return null;
+        }
+
+        const controller = new AbortController();
+        const timeout = setTimeout(() => controller.abort(), 35000);
+        try {
+            const response = await apiFetch(`${API_URL}/tasks`, { signal: controller.signal });
+            if ([502, 503, 504].includes(response.status)) {
+                lastError = new Error(`任务接口返回 HTTP ${response.status}`);
+                continue;
+            }
+            return { status: response.status, list: response.ok ? await response.json() : null };
+        } catch (error) {
+            lastError = error;
+        } finally {
+            clearTimeout(timeout);
+        }
+    }
+
+    throw lastError;
+}
+
 // 加载所有任务
 async function loadTasks() {
     const loadVersion = ++taskLoadVersion;
@@ -263,18 +294,17 @@ async function loadTasks() {
     status.textContent = '正在从云端加载任务…';
 
     try {
-        const response = await apiFetch(`${API_URL}/tasks`);
-        const nextTasks = response.ok ? await response.json() : null;
-        if (loadVersion !== taskLoadVersion) return;
+        const result = await fetchTaskList(loadVersion, status);
+        if (!result || loadVersion !== taskLoadVersion) return;
 
-        if (response.status === 401) {
+        if (result.status === 401) {
             sync.hidden = true;
             document.getElementById('loginModal').classList.add('show');
             return;
         }
-        if (!Array.isArray(nextTasks)) throw new Error(`任务接口返回异常（HTTP ${response.status}）`);
+        if (!Array.isArray(result.list)) throw new Error(`任务接口返回异常（HTTP ${result.status}）`);
 
-        tasks = nextTasks;
+        tasks = result.list;
         renderMatrix();
         sync.hidden = true;
     } catch (error) {
