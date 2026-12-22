@@ -1,8 +1,8 @@
 const scope = self.registration.scope;
 const cachePrefix = `task-matrix-shell:${scope}:`;
-const cacheName = `${cachePrefix}v1`;
+const cacheName = `${cachePrefix}v2`;
 const indexUrl = new URL('index.html', scope).href;
-const staticUrls = new Set(['css/style.css', 'js/app.js'].map(path => new URL(path, scope).href));
+const staticUrls = new Set(['css/style.css?v=2', 'js/app.js?v=2'].map(path => new URL(path, scope).href));
 
 self.addEventListener('install', event => {
     const shell = [indexUrl, ...staticUrls].map(url => new Request(url, { cache: 'reload' }));
@@ -47,7 +47,7 @@ self.addEventListener('fetch', event => {
     const fresh = fetch(request);
     event.waitUntil(fresh.then(response => {
         const contentType = response.headers.get('Content-Type') || '';
-        const expected = request.url.endsWith('.css') ? 'text/css' : 'javascript';
+        const expected = new URL(request.url).pathname.endsWith('.css') ? 'text/css' : 'javascript';
         if (!response.ok || response.redirected || !contentType.includes(expected)) return;
 
         const copy = response.clone();

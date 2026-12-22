@@ -91,8 +91,8 @@ function enterApp() {
 // 设置事件监听
 function setupEventListeners() {
     document.querySelector('.add-button').addEventListener('click', openModal);
-    document.querySelector('.modal-close').addEventListener('click', closeModal);
-    document.querySelector('.btn-secondary').addEventListener('click', closeModal);
+    document.querySelector('#taskModal .modal-close').addEventListener('click', closeModal);
+    document.getElementById('cancelTaskBtn').addEventListener('click', closeModal);
     document.querySelector('#taskForm').addEventListener('submit', handleSubmit);
 
     // 点击模态框外部关闭
@@ -298,6 +298,7 @@ function createTaskCard(task) {
 function openModal() {
     document.getElementById('taskModal').classList.add('show');
     document.getElementById('taskForm').reset();
+    document.getElementById('taskTypeField').hidden = true;
     document.getElementById('taskId').value = '';
     document.querySelector('.modal-header h2').textContent = '新建任务';
     document.getElementById('dueEndDate').value = '';
@@ -313,6 +314,11 @@ function editTask(taskId) {
     document.querySelector('.modal-header h2').textContent = '修改任务';
     document.getElementById('title').value = task.title || '';
     document.getElementById('description').value = task.description || '';
+    const taskType = document.getElementById('taskType');
+    taskType.value = task.type;
+    if (!taskType.value) taskType.value = 'general';
+    taskType.dataset.initialValue = taskType.value;
+    document.getElementById('taskTypeField').hidden = false;
     // dueEndDate 转回 datetime-local 需要的本地格式 YYYY-MM-DDTHH:mm
     document.getElementById('dueEndDate').value = task.dueEndDate ? toLocalInputValue(task.dueEndDate) : '';
 }
@@ -484,7 +490,7 @@ async function handleSubmit(e) {
     const taskId = document.getElementById('taskId').value;
     const dueEndDate = document.getElementById('dueEndDate').value;
 
-    // 新建不传 type（后端默认 general）；编辑时 type 由拖放控制，不在表单改
+    // 新建沿用后端的通用分类，编辑时仅提交主动更改的分类。
     // datetime-local 的 value 是"本地时间、无时区"（如 2026-09-08T15:00）。
     // 直接发给后端会被 JS 当成 UTC 解析，导致显示晚 8 小时。
     // 这里用 new Date(值).toISOString() 转成"带时区、正确的 UTC 时刻"，后端存对后返回再转回本地 = 原样。
@@ -497,7 +503,9 @@ async function handleSubmit(e) {
     try {
         let response;
         if (taskId) {
-            // 更新任务
+            const taskType = document.getElementById('taskType');
+            if (taskType.value !== taskType.dataset.initialValue) taskData.type = taskType.value;
+
             response = await apiFetch(`${API_URL}/tasks/${taskId}`, {
                 method: 'PUT',
                 headers: {
