@@ -3,23 +3,32 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#667eea">
     <title>任务矩阵笔记本</title>
+    <link rel="manifest" href="manifest.webmanifest">
+    <link rel="icon" href="icons/task-matrix-192.png" type="image/png">
+    <link rel="apple-touch-icon" href="icons/task-matrix-192.png">
     <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
     <div class="container">
         <div class="header">
             <h1>📊 任务矩阵</h1>
-            <div style="display: flex; gap: 15px; align-items: center;">
+            <div class="header-actions">
                 <span id="currentUser" style="font-weight: bold; color: #666;"></span>
                 <button class="btn btn-secondary" id="trashBtn">🗑️ 最近删除</button>
                 <button class="btn btn-secondary" id="logoutBtn">退出登录</button>
                 <button class="btn btn-secondary" id="exportCalendarBtn">📅 导出日历</button>
+                <button class="btn btn-secondary" id="installAppBtn" type="button" hidden>安装应用</button>
                 <button class="add-button" onclick="openModal()">+</button>
             </div>
         </div>
 
         <div class="matrix-container">
+            <div class="task-sync" id="taskSync" hidden>
+                <span id="taskSyncStatus" role="status"></span>
+                <button class="btn btn-secondary btn-sm" id="retryTasksBtn" type="button" hidden>重试</button>
+            </div>
             <div class="matrix">
                 <!-- 策划 -->
                 <div class="category-cell cat-planning">

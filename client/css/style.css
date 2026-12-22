@@ -38,6 +38,14 @@ body {
     margin: 0;
 }
 
+.header-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 15px;
+    align-items: center;
+    justify-content: flex-end;
+}
+
 .add-button {
     width: 60px;
     height: 60px;
@@ -73,6 +81,14 @@ body {
     gap: 20px;
     height: 800px;
     overflow: hidden;
+}
+
+.task-sync:not([hidden]) {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    color: #555;
+    font-size: 14px;
 }
 
 /* 四宫格：2x2 grid */
@@ -628,6 +644,10 @@ body {
     .header {
         flex-direction: column;
         gap: 15px;
+    }
+
+    .header-actions {
+        justify-content: center;
     }
 
     .category-title {
