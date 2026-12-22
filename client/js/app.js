@@ -2,6 +2,7 @@ const API_URL = 'https://task-matrix-api-306426-11-1479099197.sh.run.tcloudbase.
 
 // 任务数据
 let tasks = [];
+let taskLoadVersion = 0;
 let token = localStorage.getItem('token');
 let currentUser = localStorage.getItem('username');
 
@@ -38,12 +39,48 @@ function apiFetch(url, options = {}) {
 // 页面加载时获取任务
 document.addEventListener('DOMContentLoaded', () => {
     setupEventListeners();
+    setupAppInstallation();
     if (token) {
         enterApp();
     } else {
         document.getElementById('loginModal').classList.add('show');
     }
 });
+
+if ('serviceWorker' in navigator) {
+    window.addEventListener('load', () => {
+        navigator.serviceWorker.register('sw.js').catch(error => {
+            console.warn('页面缓存初始化失败:', error);
+        });
+    });
+}
+
+function setupAppInstallation() {
+    const button = document.getElementById('installAppBtn');
+    let installPrompt;
+
+    window.addEventListener('beforeinstallprompt', event => {
+        event.preventDefault();
+        installPrompt = event;
+        button.hidden = false;
+    });
+
+    button.addEventListener('click', async () => {
+        const promptEvent = installPrompt;
+        installPrompt = null;
+        button.hidden = true;
+        try {
+            await promptEvent?.prompt();
+        } catch (error) {
+            console.warn('无法打开安装提示:', error);
+        }
+    });
+
+    window.addEventListener('appinstalled', () => {
+        installPrompt = null;
+        button.hidden = true;
+    });
+}
 
 function enterApp() {
     document.getElementById('loginModal').classList.remove('show');
@@ -76,6 +113,7 @@ function setupEventListeners() {
         location.reload();
     });
     document.getElementById('exportCalendarBtn').addEventListener('click', exportToCalendar);
+    document.getElementById('retryTasksBtn').addEventListener('click', loadTasks);
 
     // 回收站
     document.getElementById('trashBtn').addEventListener('click', openTrash);
@@ -161,16 +199,34 @@ async function moveTask(taskId, newType) {
 
 // 加载所有任务
 async function loadTasks() {
+    const loadVersion = ++taskLoadVersion;
+    const sync = document.getElementById('taskSync');
+    const status = document.getElementById('taskSyncStatus');
+    const retry = document.getElementById('retryTasksBtn');
+    sync.hidden = false;
+    retry.hidden = true;
+    status.textContent = '正在从云端加载任务…';
+
     try {
         const response = await apiFetch(`${API_URL}/tasks`);
+        const nextTasks = response.ok ? await response.json() : null;
+        if (loadVersion !== taskLoadVersion) return;
+
         if (response.status === 401) {
+            sync.hidden = true;
             document.getElementById('loginModal').classList.add('show');
             return;
         }
-        tasks = await response.json();
+        if (!Array.isArray(nextTasks)) throw new Error(`任务接口返回异常（HTTP ${response.status}）`);
+
+        tasks = nextTasks;
         renderMatrix();
+        sync.hidden = true;
     } catch (error) {
+        if (loadVersion !== taskLoadVersion) return;
         console.error('加载任务失败:', error);
+        status.textContent = '暂时无法加载任务';
+        retry.hidden = false;
     }
 }
 
