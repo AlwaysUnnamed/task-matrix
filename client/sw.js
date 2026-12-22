@@ -1,8 +1,8 @@
 const scope = self.registration.scope;
 const cachePrefix = `task-matrix-shell:${scope}:`;
-const cacheName = `${cachePrefix}v2`;
+const cacheName = `${cachePrefix}v3`;
 const indexUrl = new URL('index.html', scope).href;
-const staticUrls = new Set(['css/style.css?v=2', 'js/app.js?v=2'].map(path => new URL(path, scope).href));
+const staticUrls = new Set(['css/style.css?v=3', 'js/app.js?v=2'].map(path => new URL(path, scope).href));
 
 self.addEventListener('install', event => {
     const shell = [indexUrl, ...staticUrls].map(url => new Request(url, { cache: 'reload' }));

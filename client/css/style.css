@@ -675,6 +675,99 @@ body {
     }
 }
 
+@media (min-width: 700px) and (min-height: 600px) and (any-pointer: coarse) {
+    html,
+    body {
+        overflow: hidden;
+    }
+
+    body {
+        height: 100vh;
+        height: 100dvh;
+        min-height: 0;
+    }
+
+    .container {
+        display: flex;
+        flex-direction: column;
+        height: 100%;
+    }
+
+    .header {
+        flex-shrink: 0;
+        margin-bottom: 14px;
+        padding: 12px 20px;
+    }
+
+    .matrix-container {
+        display: grid;
+        grid-template:
+            "status" auto
+            "board" minmax(0, 3fr)
+            "general" minmax(0, 1fr)
+            / minmax(0, 1fr);
+        flex: 1;
+        min-height: 0;
+        overflow: hidden;
+        padding: 14px;
+        gap: 0 12px;
+    }
+
+    .task-sync {
+        grid-area: status;
+        margin-bottom: 12px;
+    }
+
+    .matrix {
+        grid-area: board;
+        grid-template-rows: repeat(2, minmax(0, 1fr));
+        margin-bottom: 12px;
+    }
+
+    .general-area {
+        grid-area: general;
+    }
+
+    .category-cell,
+    .general-area {
+        display: flex;
+        flex-direction: column;
+        min-height: 0;
+        min-width: 0;
+        overflow: hidden;
+        padding: 12px;
+    }
+
+    .category-title,
+    .general-title {
+        flex-shrink: 0;
+    }
+
+    .tasks-container {
+        flex: 1;
+        min-height: 0;
+        overflow-y: auto;
+        overscroll-behavior-y: contain;
+    }
+
+    .task-card {
+        flex-shrink: 0;
+    }
+}
+
+@media (min-width: 950px) and (min-height: 600px) and (orientation: landscape) and (any-pointer: coarse) {
+    .matrix-container {
+        grid-template:
+            "status status" auto
+            "board general" minmax(0, 1fr)
+            / minmax(0, 3fr) minmax(0, 1fr);
+    }
+
+    .matrix {
+        margin-bottom: 0;
+    }
+}
+
 @media (max-width: 768px) {
     .header h1 {
         font-size: 24px;
